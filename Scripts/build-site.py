@@ -9,9 +9,12 @@
 需要 python-markdown：  python3 -m pip install markdown
 """
 import argparse
+import datetime
+import json
 import os
 import re
 import shutil
+import subprocess
 
 import markdown
 
@@ -66,8 +69,66 @@ main {{
   margin: 0 auto;
   padding: 8px 20px 64px;
 }}
-main > div > h1 {{
+.hero {{
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+  margin: 8px 0 48px;
+}}
+.logo-wrapper {{
+  background-color: #ffffff;
+  border-radius: 30px;
+  padding: 9px 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 25px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  min-height: 87.5px;
+  box-sizing: border-box;
+}}
+.logo-img {{
+  height: 75px;
+  width: auto;
+  display: block;
+  border-radius: 18px;
+}}
+.tagline {{
+  font-size: 1.1rem;
+  opacity: 0.9;
+  max-width: 820px;
+  margin: 0 0 10px;
+}}
+.version-block {{
+  color: #8FC2FF;
+  font-size: 0.95rem;
+  margin-bottom: 28px;
+}}
+.version-block .v-line:first-child {{
+  margin-right: 2.5em;
+}}
+.hero-buttons {{
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}}
+.btn {{
+  display: inline-block;
+  background-color: var(--accent);
+  color: #ffffff;
+  padding: 14px 32px;
+  border-radius: 30px;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+}}
+.btn:hover {{
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
 }}
 h1 {{
   font-size: 2.4rem;
@@ -131,6 +192,10 @@ blockquote {{
   border-left: 4px solid var(--accent);
   background: rgba(255, 255, 255, 0.08);
 }}
+html.lang-zh [data-lang="en"],
+html.lang-en [data-lang="zh"] {{
+  display: none;
+}}
 html.lang-zh .doc-en,
 html.lang-en .doc-zh {{
   display: none;
@@ -143,6 +208,33 @@ html.lang-en .doc-zh {{
   <button class="lang-btn" type="button" data-lang-set="zh" onclick="setLanguage('zh')">简体中文</button>
 </div>
 <main class="main">
+<div class="hero">
+  <div class="logo-wrapper">
+    <img src="images/Decsurf-icon-1024.png" alt="Decsurf icon" class="logo-img">
+  </div>
+  <p class="tagline" data-lang="en">Typhoon track simulator — a fan-made replica of the Fujian Marine Forecast Station's typhoon path map</p>
+  <p class="tagline" data-lang="zh">台风路径模拟器 —— 复刻福建省海洋预报台「台风路径」网页的发烧友自建工具</p>
+  <div class="version-block">
+    <div data-lang="en">
+      <span class="v-line">Latest Version : {version}</span>
+      <span class="v-line">Released on {date}</span>
+    </div>
+    <div data-lang="zh">
+      <span class="v-line">最新版本：{version}</span>
+      <span class="v-line">发布于 {date}</span>
+    </div>
+  </div>
+  <div class="hero-buttons">
+    <a href="https://github.com/Sha0huaZhang/Decsurf" class="btn">
+      <span data-lang="en">View On GitHub</span>
+      <span data-lang="zh">在 GitHub 上查看</span>
+    </a>
+    <a href="https://github.com/Sha0huaZhang/Decsurf/releases/latest" class="btn">
+      <span data-lang="en">Download</span>
+      <span data-lang="zh">下载</span>
+    </a>
+  </div>
+</div>
 <div class="doc-zh">
 {zh}
 </div>
@@ -197,10 +289,27 @@ def render(readme_path: str) -> str:
     text = open(readme_path, encoding="utf-8").read()
     # 去掉开头的居中图标块（页面顶部不需要）
     text = re.sub(r'^<div align="center">.*?</div>\s*', "", text, flags=re.S | re.M)
+    # 开头的一级标题由页面的 hero 承担，正文里不再重复
+    text = re.sub(r"^# .*\n", "", text, count=1, flags=re.M)
     # 去掉开头的语言互链行（页面自己有切换）
     text = re.sub(r"^\*\*(English|简体中文)\*\* · \[[^\]]+\]\([^)]+\)\n", "", text, flags=re.M)
     html = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     return rewrite(html)
+
+
+def release_date(version: str) -> str:
+    try:
+        out = subprocess.run(
+            ["git", "-C", REPO_ROOT, "log", "-1", "--format=%cs", f"v{version}"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", out):
+            return out
+    except Exception:
+        pass
+    return datetime.date.today().isoformat()
 
 
 def main() -> None:
@@ -212,7 +321,11 @@ def main() -> None:
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
 
+    version = json.load(open(os.path.join(REPO_ROOT, "package.json"), encoding="utf-8"))["version"]
+    date = release_date(version)
     html = PAGE.format(
+        version=version,
+        date=date,
         zh=render(os.path.join(REPO_ROOT, "README-zh.md")),
         en=render(os.path.join(REPO_ROOT, "README.md")),
     )

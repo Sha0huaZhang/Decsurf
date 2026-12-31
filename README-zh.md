@@ -64,7 +64,7 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 **官方只有西北太平洋？我们带来全球海域！**  
 
-(示例图片6)
+![示例图片6](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share6.png)
 
 **进口台风路径被截断？我们来补全！**  
 

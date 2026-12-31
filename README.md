@@ -63,10 +63,14 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 **Official only has the Western North Pacific? We bring every ocean!**
 
-(Example Image 6)
+![Example Image 6](./share/share6.png)
 
 **Imported typhoon tracks cut off? We complete them!**
 
 (Forgive me, I have not taken this screenshot yet)
+
+**Different agencies disagree? We compare them**
+
+(7, 8)
 
 **More features, just go explore!**

@@ -9,8 +9,13 @@
     <div id="app">
       <header class="topbar">
         <div class="brand">Decsurf · 自建台风</div>
+        <div class="typhoon-picker">
+          <select id="typhoon-select" title="切换台风"></select>
+          <button id="btn-new" title="新建一个空白台风">＋ 新建</button>
+          <button id="btn-delete-typhoon" title="删除当前台风">删除</button>
+        </div>
         <div class="meta">
-          <label>编号 <input id="meta-tfbh" placeholder="202601" /></label>
+          <label title="6 位数字编号，如 202601；输入 4 位会按世纪规则补全">编号 <input id="meta-tfbh" placeholder="6位 202601" /></label>
           <label>中文名 <input id="meta-name" placeholder="模拟台风" /></label>
           <label>英文名 <input id="meta-ename" placeholder="Demo" /></label>
         </div>

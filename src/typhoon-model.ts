@@ -148,6 +148,18 @@ export function formatLastTimeLabel(timeStr: string): string {
   return `${d.getMonth() + 1}月${d.getDate()}日${pad(d.getHours())}时`;
 }
 
+// 台风编号统一为 6 位：4 位输入按世纪规则补齐（前两位 >=50 → 19xx，否则 20xx）
+export function normalizeTfbh(input: string): string | null {
+  const s = input.trim().replace(/\s+/g, '');
+  if (/^\d{6}$/.test(s)) return s;
+  if (/^\d{4}$/.test(s)) {
+    const yy = Number(s.slice(0, 2));
+    const year = yy >= 50 ? 1900 + yy : 2000 + yy;
+    return `${year}${s.slice(2)}`;
+  }
+  return null;
+}
+
 // 根据轨迹点重算起止时间
 export function deriveTimes(typhoon: Typhoon): void {
   const times = typhoon.points.map((p) => p.time).filter(Boolean).sort();

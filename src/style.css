@@ -55,6 +55,25 @@ body {
   flex-wrap: wrap;
 }
 
+.typhoon-picker {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.typhoon-picker select {
+  max-width: 200px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fff;
+}
+
+.typhoon-picker button {
+  padding: 5px 8px;
+}
+
 .meta label {
   display: flex;
   align-items: center;

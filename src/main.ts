@@ -9,13 +9,16 @@ import {
   deriveTimes,
   newPoint,
   newTyphoon,
+  normalizeTfbh,
   nowLocalInput,
   parseRadiusInput,
 } from './typhoon-model';
 import { TyphoonMap } from './typhoon-map';
 import { TableEditor, type PointField, type PointValue } from './editor';
+import { TyphoonDB } from './db';
 
-const STORAGE_KEY = 'decsurf:typhoon:v1';
+const LEGACY_KEY = 'decsurf:typhoon:v1';
+const ACTIVE_KEY = 'decsurf:active-id';
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -58,35 +61,48 @@ function normalizeTyphoon(raw: unknown): Typhoon {
   const points = Array.isArray(r.points)
     ? r.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
     : [];
+  const rawTfbh = typeof r.tfbh === 'string' ? r.tfbh : '';
   return newTyphoon({
-    tfbh: typeof r.tfbh === 'string' ? r.tfbh : '',
+    tfbh: normalizeTfbh(rawTfbh) ?? rawTfbh,
     name: typeof r.name === 'string' ? r.name : '',
     ename: typeof r.ename === 'string' ? r.ename : '',
     points,
   });
 }
 
-function loadSaved(): Typhoon | null {
+// ---------- 数据库 / 状态 ----------
+let db: TyphoonDB | null = null;
+let typhoon: Typhoon = newTyphoon();
+let currentId = -1;
+let selectedIndex = -1;
+
+let flushTimer: number | null = null;
+function scheduleFlush(): void {
+  if (flushTimer !== null) window.clearTimeout(flushTimer);
+  flushTimer = window.setTimeout(() => {
+    flushTimer = null;
+    void db?.flush();
+  }, 250);
+}
+
+function saveCurrent(): void {
+  if (!db || currentId < 0) return;
+  deriveTimes(typhoon);
+  const norm = normalizeTfbh(typhoon.tfbh);
+  const toSave: Typhoon = norm && norm !== typhoon.tfbh ? { ...typhoon, tfbh: norm } : typhoon;
+  db.saveTyphoon(currentId, toSave);
+  scheduleFlush();
+}
+
+function loadLegacy(): Typhoon | null {
   try {
-    const s = localStorage.getItem(STORAGE_KEY);
-    return s ? normalizeTyphoon(JSON.parse(s)) : null;
+    const s = localStorage.getItem(LEGACY_KEY);
+    if (!s) return null;
+    return normalizeTyphoon(JSON.parse(s));
   } catch {
     return null;
   }
 }
-
-function persist(): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(typhoon));
-  } catch {
-    /* 忽略存储失败（如隐私模式） */
-  }
-}
-
-// ---------- 状态 ----------
-const saved = loadSaved();
-let typhoon: Typhoon = saved ?? cloneSample();
-let selectedIndex = -1;
 
 // ---------- 地图 ----------
 const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
@@ -102,7 +118,7 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
     table.syncRow(i, p);
     table.setSelected(i);
     refreshMap();
-    persist();
+    saveCurrent();
   },
 });
 
@@ -142,7 +158,7 @@ function onCellChange(index: number, field: PointField, value: PointValue, commi
   deriveTimes(typhoon);
   refreshMap();
   updateStatus();
-  persist();
+  saveCurrent();
 }
 
 function addPointAt(lat: number, lng: number): void {
@@ -241,13 +257,44 @@ function refreshAll(): void {
   table.render(typhoon, selectedIndex);
   tmap.render(typhoon, selectedIndex);
   updateStatus();
-  persist();
+  saveCurrent();
 }
 
-// ---------- 元信息 / 状态栏 ----------
+// ---------- 台风列表 / 元信息 / 状态栏 ----------
+const typhoonSelect = $<HTMLSelectElement>('#typhoon-select');
 const metaTfbh = $<HTMLInputElement>('#meta-tfbh');
 const metaName = $<HTMLInputElement>('#meta-name');
 const metaEname = $<HTMLInputElement>('#meta-ename');
+
+function refreshTyphoonSelect(): void {
+  const list = db?.listTyphoons() ?? [];
+  const frag = document.createDocumentFragment();
+  for (const t of list) {
+    const opt = document.createElement('option');
+    opt.value = String(t.id);
+    opt.textContent = `${t.tfbh || '（未编号）'} ${t.name || '（未命名）'}`;
+    frag.appendChild(opt);
+  }
+  typhoonSelect.replaceChildren(frag);
+  if (currentId >= 0) typhoonSelect.value = String(currentId);
+}
+
+function loadTyphoon(id: number): void {
+  if (!db) return;
+  const t = db.getTyphoon(id);
+  if (!t) return;
+  typhoon = normalizeTyphoon(t);
+  currentId = id;
+  selectedIndex = -1;
+  syncMetaInputs();
+  refreshAll();
+  typhoonSelect.value = String(currentId);
+  try {
+    localStorage.setItem(ACTIVE_KEY, String(id));
+  } catch {
+    /* ignore */
+  }
+}
 
 function syncMetaInputs(): void {
   metaTfbh.value = typhoon.tfbh;
@@ -257,15 +304,28 @@ function syncMetaInputs(): void {
 
 metaTfbh.addEventListener('input', () => {
   typhoon.tfbh = metaTfbh.value;
-  persist();
+  saveCurrent();
+});
+metaTfbh.addEventListener('change', () => {
+  const norm = normalizeTfbh(metaTfbh.value);
+  if (!norm) {
+    alert('台风编号需为 6 位数字（如 202601）；输入 4 位会按世纪规则自动补全。');
+    metaTfbh.value = typhoon.tfbh;
+    return;
+  }
+  typhoon.tfbh = norm;
+  metaTfbh.value = norm;
+  saveCurrent();
+  refreshTyphoonSelect();
 });
 metaName.addEventListener('input', () => {
   typhoon.name = metaName.value;
-  persist();
+  saveCurrent();
+  refreshTyphoonSelect();
 });
 metaEname.addEventListener('input', () => {
   typhoon.ename = metaEname.value;
-  persist();
+  saveCurrent();
 });
 
 function updateStatus(): void {
@@ -289,11 +349,43 @@ $<HTMLButtonElement>('#btn-add').addEventListener('click', () => {
   addPointAt(c.lat, c.lng);
 });
 
+typhoonSelect.addEventListener('change', () => {
+  const id = Number(typhoonSelect.value);
+  if (!Number.isNaN(id) && id !== currentId) loadTyphoon(id);
+});
+
+$<HTMLButtonElement>('#btn-new').addEventListener('click', () => {
+  if (!db) return;
+  const id = db.createTyphoon(newTyphoon());
+  void db.flush();
+  refreshTyphoonSelect();
+  loadTyphoon(id);
+});
+
+$<HTMLButtonElement>('#btn-delete-typhoon').addEventListener('click', () => {
+  if (!db || currentId < 0) return;
+  const label = `${typhoon.tfbh || '（未编号）'} ${typhoon.name || ''}`.trim();
+  if (!confirm(`确定删除台风 ${label}？`)) return;
+  db.deleteTyphoon(currentId);
+  void db.flush();
+  const list = db.listTyphoons();
+  if (list.length === 0) {
+    const id = db.createTyphoon(newTyphoon());
+    void db.flush();
+    refreshTyphoonSelect();
+    loadTyphoon(id);
+  } else {
+    refreshTyphoonSelect();
+    loadTyphoon(list[0].id);
+  }
+});
+
 $<HTMLButtonElement>('#btn-sample').addEventListener('click', () => {
-  typhoon = cloneSample();
-  selectedIndex = -1;
-  syncMetaInputs();
-  refreshAll();
+  if (!db) return;
+  const id = db.createTyphoon(cloneSample());
+  void db.flush();
+  refreshTyphoonSelect();
+  loadTyphoon(id);
 });
 
 $<HTMLButtonElement>('#btn-clear').addEventListener('click', () => {
@@ -325,10 +417,13 @@ fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
   if (!file) return;
   try {
-    typhoon = normalizeTyphoon(JSON.parse(await file.text()));
-    selectedIndex = -1;
-    syncMetaInputs();
-    refreshAll();
+    const imported = normalizeTyphoon(JSON.parse(await file.text()));
+    if (db) {
+      const id = db.createTyphoon(imported);
+      await db.flush();
+      refreshTyphoonSelect();
+      loadTyphoon(id);
+    }
   } catch {
     alert('导入失败：不是有效的台风 JSON 文件');
   }
@@ -336,5 +431,32 @@ fileInput.addEventListener('change', async () => {
 });
 
 // ---------- 启动 ----------
-syncMetaInputs();
-refreshAll();
+async function init(): Promise<void> {
+  db = new TyphoonDB();
+  await db.init();
+
+  let list = db.listTyphoons();
+  if (list.length === 0) {
+    const seed = loadLegacy() ?? cloneSample();
+    db.createTyphoon(seed);
+    await db.flush();
+    try {
+      localStorage.removeItem(LEGACY_KEY);
+    } catch {
+      /* ignore */
+    }
+    list = db.listTyphoons();
+  }
+
+  refreshTyphoonSelect();
+  let activeId = -1;
+  try {
+    activeId = Number(localStorage.getItem(ACTIVE_KEY) ?? '');
+  } catch {
+    activeId = -1;
+  }
+  const target = list.find((t) => t.id === activeId)?.id ?? list[0]?.id;
+  if (target !== undefined) loadTyphoon(target);
+}
+
+void init();

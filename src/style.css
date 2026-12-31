@@ -126,6 +126,7 @@ button.primary:hover {
 
 /* ---------- 主体 ---------- */
 .workspace {
+  --panel-width: 48%;
   flex: 1;
   display: flex;
   flex-direction: row-reverse; /* 地图在左、编辑面板在右 */
@@ -133,14 +134,45 @@ button.primary:hover {
 }
 
 .panel {
-  width: 48%;
+  width: var(--panel-width);
   min-width: 280px;
-  max-width: 640px;
+  max-width: none;
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  border-left: 1px solid var(--border);
   min-height: 0;
+}
+
+/* 可拖动分隔条 */
+.splitter {
+  flex: 0 0 7px;
+  position: relative;
+  cursor: col-resize;
+  background: transparent;
+  touch-action: none;
+  z-index: 600;
+}
+
+.splitter::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--border);
+}
+
+.splitter:hover::before,
+.splitter.dragging::before {
+  width: 2px;
+  background: #94a3b8;
+}
+
+.workspace.dragging {
+  user-select: none;
+  cursor: col-resize;
 }
 
 .panel-head {
@@ -562,5 +594,8 @@ button.primary:hover {
   }
   .map-pane {
     flex: 1;
+  }
+  .splitter {
+    display: none;
   }
 }

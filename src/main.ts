@@ -430,6 +430,78 @@ fileInput.addEventListener('change', async () => {
   fileInput.value = '';
 });
 
+// ---------- 中间分隔条拖动调整比例 ----------
+const workspaceEl = $<HTMLDivElement>('.workspace');
+const splitterEl = $<HTMLDivElement>('#splitter');
+const RATIO_KEY = 'decsurf:panel-ratio';
+const DEFAULT_RATIO = 0.48;
+
+let panelRatio = DEFAULT_RATIO;
+try {
+  const savedRatio = Number(localStorage.getItem(RATIO_KEY));
+  if (Number.isFinite(savedRatio) && savedRatio >= 0.15 && savedRatio <= 0.85) {
+    panelRatio = savedRatio;
+  }
+} catch {
+  /* ignore */
+}
+
+function applyPanelRatio(): void {
+  workspaceEl.style.setProperty('--panel-width', `${Math.round(panelRatio * 1000) / 10}%`);
+}
+applyPanelRatio();
+
+splitterEl.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  splitterEl.classList.add('dragging');
+  workspaceEl.classList.add('dragging');
+  splitterEl.setPointerCapture(e.pointerId);
+
+  const onMove = (ev: PointerEvent): void => {
+    const rect = workspaceEl.getBoundingClientRect();
+    const minPx = 260;
+    const maxPx = Math.max(minPx, rect.width - 220);
+    const panelPx = Math.max(minPx, Math.min(maxPx, rect.right - ev.clientX));
+    panelRatio = panelPx / rect.width;
+    applyPanelRatio();
+    tmap.map.invalidateSize();
+  };
+  const onUp = (ev: PointerEvent): void => {
+    splitterEl.classList.remove('dragging');
+    workspaceEl.classList.remove('dragging');
+    try {
+      splitterEl.releasePointerCapture(ev.pointerId);
+    } catch {
+      /* ignore */
+    }
+    splitterEl.removeEventListener('pointermove', onMove);
+    splitterEl.removeEventListener('pointerup', onUp);
+    splitterEl.removeEventListener('pointercancel', onUp);
+    try {
+      localStorage.setItem(RATIO_KEY, String(panelRatio));
+    } catch {
+      /* ignore */
+    }
+    tmap.map.invalidateSize();
+  };
+
+  splitterEl.addEventListener('pointermove', onMove);
+  splitterEl.addEventListener('pointerup', onUp);
+  splitterEl.addEventListener('pointercancel', onUp);
+});
+
+splitterEl.addEventListener('dblclick', () => {
+  panelRatio = DEFAULT_RATIO;
+  applyPanelRatio();
+  tmap.map.invalidateSize();
+  try {
+    localStorage.setItem(RATIO_KEY, String(panelRatio));
+  } catch {
+    /* ignore */
+  }
+});
+
 // ---------- 启动 ----------
 async function init(): Promise<void> {
   db = new TyphoonDB();

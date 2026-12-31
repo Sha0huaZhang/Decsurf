@@ -28,6 +28,7 @@
           <button id="btn-export" title="导出当前台风为 JSON 文件，发给别人导入">导出 JSON</button>
           <button id="btn-export-all" title="把全部台风打包成一个 JSON 文件">导出全部</button>
           <button id="btn-toggle-preview" title="进入预览模式">预览</button>
+          <button id="btn-offline" title="下载 / 清理离线地图瓦片">离线地图</button>
           <input id="file-import" type="file" accept="application/json,.json" multiple hidden />
         </div>
       </header>
@@ -177,6 +178,59 @@
           </div>
         </section>
       </main>
+    </div>
+    <div id="confirm-dialog" class="modal-backdrop" hidden>
+      <div class="modal modal-sm">
+        <div class="modal-body">
+          <p id="confirm-text"></p>
+        </div>
+        <div class="modal-foot">
+          <span class="modal-foot-spacer"></span>
+          <button type="button" id="confirm-cancel">取消</button>
+          <button type="button" id="confirm-ok" class="danger">确定</button>
+        </div>
+      </div>
+    </div>
+    <div id="offline-dialog" class="modal-backdrop" hidden>
+      <div class="modal">
+        <div class="modal-head">
+          <span>离线地图</span>
+          <button type="button" id="offline-close" class="btn-del" title="关闭">×</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-note" id="offline-note">
+            把底图瓦片存到本机，之后断网也能看。浏览时看过的瓦片会自动缓存，这里可以按档次一次下载。
+          </p>
+          <label class="offline-opt">
+            <input type="radio" name="offline-tier" value="none" checked />
+            <span>不下载（仅在线，看过的自动缓存）</span>
+          </label>
+          <label class="offline-opt">
+            <input type="radio" name="offline-tier" value="view7" />
+            <span>当前视野 z3–z7 <em class="muted" id="offline-est-view7"></em></span>
+          </label>
+          <label class="offline-opt">
+            <input type="radio" name="offline-tier" value="view8" />
+            <span>当前视野 z3–z8 <em class="muted" id="offline-est-view8"></em></span>
+          </label>
+          <label class="offline-opt">
+            <input type="radio" name="offline-tier" value="world5" />
+            <span>全球 z3–z5 <em class="muted" id="offline-est-world5"></em></span>
+          </label>
+
+          <div class="offline-progress" id="offline-progress" hidden>
+            <div class="offline-bar"><i id="offline-bar-fill"></i></div>
+            <span class="muted" id="offline-progress-text"></span>
+          </div>
+
+          <div class="offline-cache muted" id="offline-cache-info"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" id="offline-clear" class="danger-ghost" title="删掉本机已缓存的所有瓦片，释放空间">清空缓存</button>
+          <span class="modal-foot-spacer"></span>
+          <button type="button" id="offline-start" class="primary">开始下载</button>
+        </div>
+      </div>
     </div>
     <div id="point-menu" class="point-menu" hidden>
       <button type="button" data-action="landing">添加登陆点 <kbd>⌥F</kbd></button>

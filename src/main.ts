@@ -30,6 +30,7 @@ import { TyphoonMap } from './typhoon-map';
 import { TableEditor, type PointField, type PointValue } from './editor';
 import { TyphoonDB } from './db';
 import { saveFileToNative } from './native';
+import { cachedTileStats, clearTiles, downloadTiles, estimateSize, tilesFor, type TileKey } from './tiles';
 
 const LEGACY_KEY = 'decsurf:typhoon:v1';
 const ACTIVE_KEY = 'decsurf:active-id';
@@ -538,6 +539,7 @@ function redo(): void {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     hidePointMenu();
+    if (confirmResolve) closeConfirmDialog(false);
     return;
   }
   if (previewMode) return;
@@ -905,10 +907,15 @@ $<HTMLButtonElement>('#btn-new').addEventListener('click', () => {
   loadTyphoon(id);
 });
 
-$<HTMLButtonElement>('#btn-delete-typhoon').addEventListener('click', () => {
+$<HTMLButtonElement>('#btn-delete-typhoon').addEventListener('click', async () => {
   if (!db || currentId < 0) return;
   const label = `${typhoon.tfbh || '（未编号）'} ${typhoon.name || ''}`.trim();
-  if (!confirm(`确定删除台风 ${label}？`)) return;
+  const ok = await confirmDialog({
+    message: `确定删除台风 ${label}？`,
+    okText: '删除',
+    danger: true,
+  });
+  if (!ok) return;
   const deleted = JSON.parse(snapshotOf(typhoon)) as Typhoon;
   db.deleteTyphoon(currentId);
   void db.flush();
@@ -934,8 +941,13 @@ $<HTMLButtonElement>('#btn-sample').addEventListener('click', () => {
   loadTyphoon(id);
 });
 
-$<HTMLButtonElement>('#btn-clear').addEventListener('click', () => {
-  if (typhoon.points.length && !confirm('确定清空当前台风的全部轨迹点？')) return;
+$<HTMLButtonElement>('#btn-clear').addEventListener('click', async () => {
+  if (
+    typhoon.points.length &&
+    !(await confirmDialog({ message: '确定清空当前台风的全部轨迹点？', okText: '清空', danger: true }))
+  ) {
+    return;
+  }
   typhoon = newTyphoon();
   selectedIndex = -1;
   syncMetaInputs();
@@ -1011,9 +1023,12 @@ fileInput.addEventListener('change', async () => {
     // 编号相同但名称不同（如 画眉-JMA / 画眉-JTWC）视为不同台风，不算冲突
     const dup = t.tfbh ? existing.find((e) => e.tfbh === t.tfbh && e.name === t.name) : undefined;
     if (dup) {
-      const yes = confirm(
-        `已存在编号 ${t.tfbh} 的台风「${dup.name}」。\n确定：用导入的文件覆盖它\n取消：另存为新台风`,
-      );
+      const yes = await confirmDialog({
+        message: `已存在编号 ${t.tfbh} 的台风「${dup.name}」。\n用导入的文件覆盖它，还是另存为新台风？`,
+        okText: '覆盖',
+        cancelText: '另存为新台风',
+        danger: true,
+      });
       if (yes) {
         db.saveTyphoon(dup.id, t);
         lastId = dup.id;
@@ -1352,6 +1367,160 @@ $<HTMLDivElement>('.pv-toolbar').addEventListener('click', (e) => {
   }
 });
 
+
+// ---------- 确认弹窗（危险操作用红色按钮） ----------
+const confirmDialogEl = $<HTMLDivElement>('#confirm-dialog');
+const confirmTextEl = $<HTMLParagraphElement>('#confirm-text');
+const confirmOkEl = $<HTMLButtonElement>('#confirm-ok');
+const confirmCancelEl = $<HTMLButtonElement>('#confirm-cancel');
+let confirmResolve: ((ok: boolean) => void) | null = null;
+
+function confirmDialog(opts: {
+  message: string;
+  okText?: string;
+  cancelText?: string;
+  danger?: boolean;
+}): Promise<boolean> {
+  confirmTextEl.textContent = opts.message;
+  confirmOkEl.textContent = opts.okText ?? '确定';
+  confirmCancelEl.textContent = opts.cancelText ?? '取消';
+  confirmOkEl.classList.toggle('danger', opts.danger !== false);
+  confirmDialogEl.hidden = false;
+  confirmOkEl.focus();
+  return new Promise<boolean>((resolve) => {
+    confirmResolve = resolve;
+  });
+}
+
+function closeConfirmDialog(ok: boolean): void {
+  confirmDialogEl.hidden = true;
+  const resolve = confirmResolve;
+  confirmResolve = null;
+  resolve?.(ok);
+}
+
+confirmOkEl.addEventListener('click', () => closeConfirmDialog(true));
+confirmCancelEl.addEventListener('click', () => closeConfirmDialog(false));
+confirmDialogEl.addEventListener('click', (e) => {
+  if (e.target === confirmDialogEl) closeConfirmDialog(false);
+});
+
+// ---------- 离线地图 ----------
+const OFFLINE_ASKED_KEY = 'decsurf:offline-asked';
+const offlineDialog = $<HTMLDivElement>('#offline-dialog');
+const offlineStart = $<HTMLButtonElement>('#offline-start');
+const offlineClear = $<HTMLButtonElement>('#offline-clear');
+const offlineProgress = $<HTMLDivElement>('#offline-progress');
+const offlineBarFill = $<HTMLElement>('#offline-bar-fill');
+const offlineProgressText = $<HTMLSpanElement>('#offline-progress-text');
+const offlineCacheInfo = $<HTMLDivElement>('#offline-cache-info');
+let offlineAbort: AbortController | null = null;
+
+function viewScope(): { north: number; south: number; east: number; west: number } {
+  const b = tmap.map.getBounds();
+  return { north: b.getNorth(), south: b.getSouth(), west: b.getWest(), east: b.getEast() };
+}
+
+// 各档次的瓦片清单：z 越小越粗，z8 已经够看细节
+function tierTiles(tier: string): TileKey[] {
+  if (tier === 'view7') return tilesFor(viewScope(), 3, 7);
+  if (tier === 'view8') return tilesFor(viewScope(), 3, 8);
+  if (tier === 'world5') return tilesFor('world', 3, 5);
+  return [];
+}
+
+function refreshOfflineEstimates(): void {
+  for (const tier of ['view7', 'view8', 'world5']) {
+    const el = document.querySelector<HTMLElement>(`#offline-est-${tier}`);
+    if (!el) continue;
+    const n = tierTiles(tier).length;
+    el.textContent = `（${n.toLocaleString()} 张，约 ${estimateSize(n)}）`;
+  }
+}
+
+async function refreshOfflineCacheInfo(): Promise<void> {
+  const { count, bytes } = await cachedTileStats();
+  offlineCacheInfo.textContent = count
+    ? `本机已缓存 ${count.toLocaleString()} 张瓦片，约 ${(bytes / 1048576).toFixed(1)} MB`
+    : '本机还没有缓存任何瓦片';
+  offlineClear.disabled = count === 0;
+}
+
+function openOfflineDialog(): void {
+  offlineDialog.hidden = false;
+  offlineProgress.hidden = true;
+  offlineProgressText.textContent = '';
+  refreshOfflineEstimates();
+  void refreshOfflineCacheInfo();
+}
+
+function closeOfflineDialog(): void {
+  if (offlineAbort) offlineAbort.abort();
+  offlineAbort = null;
+  offlineStart.disabled = false;
+  offlineDialog.hidden = true;
+  try {
+    localStorage.setItem(OFFLINE_ASKED_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+}
+
+$<HTMLButtonElement>('#btn-offline').addEventListener('click', openOfflineDialog);
+$<HTMLButtonElement>('#offline-close').addEventListener('click', closeOfflineDialog);
+$<HTMLDivElement>('#offline-progress').addEventListener('click', () => undefined);
+
+offlineStart.addEventListener('click', async () => {
+  const checked = document.querySelector<HTMLInputElement>(
+    'input[name="offline-tier"]:checked',
+  );
+  const tier = checked?.value ?? 'none';
+  if (tier === 'none') {
+    closeOfflineDialog();
+    return;
+  }
+  const keys = tierTiles(tier);
+  if (keys.length === 0) return;
+
+  offlineProgress.hidden = false;
+  offlineBarFill.style.width = '0%';
+  offlineProgressText.textContent = `准备下载 ${keys.length.toLocaleString()} 张瓦片…`;
+  offlineStart.disabled = true;
+  const controller = new AbortController();
+  offlineAbort = controller;
+  const { ok, failed } = await downloadTiles(
+    keys,
+    (done, total, fail) => {
+      offlineBarFill.style.width = `${Math.round((done / total) * 100)}%`;
+      offlineProgressText.textContent = `已处理 ${done.toLocaleString()} / ${total.toLocaleString()} 张（失败 ${fail}）`;
+    },
+    controller.signal,
+  );
+  const aborted = controller.signal.aborted;
+  offlineAbort = null;
+  offlineStart.disabled = false;
+  offlineProgressText.textContent = aborted
+    ? `已取消（成功 ${ok.toLocaleString()} 张）`
+    : `完成：成功 ${ok.toLocaleString()} 张，失败 ${failed} 张`;
+  await refreshOfflineCacheInfo();
+});
+
+offlineClear.addEventListener('click', async () => {
+  const ok = await confirmDialog({
+    message: '确定清空本机缓存的全部离线瓦片？之后需要联网才能显示地图。',
+    okText: '清空',
+    danger: true,
+  });
+  if (!ok) return;
+  {
+    await clearTiles();
+    await refreshOfflineCacheInfo();
+    offlineProgressText.textContent = '已清空本机缓存的离线瓦片';
+    offlineProgress.hidden = false;
+    offlineBarFill.style.width = '0%';
+  }
+});
+
 // ---------- 启动 ----------
 async function init(): Promise<void> {
   db = new TyphoonDB();
@@ -1379,6 +1548,15 @@ async function init(): Promise<void> {
   }
   const target = list.find((t) => t.id === activeId)?.id ?? list[0]?.id;
   if (target !== undefined) loadTyphoon(target);
+
+  // 首次使用：问一次要不要把地图瓦片下到本机
+  let asked = false;
+  try {
+    asked = localStorage.getItem(OFFLINE_ASKED_KEY) === '1';
+  } catch {
+    asked = true;
+  }
+  if (!asked) window.setTimeout(() => openOfflineDialog(), 400);
 }
 
 void init();

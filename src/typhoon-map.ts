@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { createTileLayer } from './tiles';
 import 'leaflet/dist/leaflet.css';
 import type { Landing, TrackPoint, Typhoon, WindQuad, WindRadius } from './types';
 import {
@@ -289,16 +290,8 @@ export class TyphoonMap {
       doubleClickZoom: false,
     });
 
-    // 底图瓦片取自参考站配置（高德地图）
-    L.tileLayer(
-      'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-      {
-        subdomains: ['1', '2', '3', '4'],
-        maxZoom: 18,
-        minZoom: 3,
-        attribution: '© 高德地图',
-      },
-    ).addTo(this.map);
+    // 底图瓦片取自参考站配置（高德地图）；走本地缓存，看过的瓦片离线也能显示
+    createTileLayer().addTo(this.map);
 
     this.layerGroup = L.layerGroup().addTo(this.map);
     this.graticuleLayer = L.layerGroup().addTo(this.map);

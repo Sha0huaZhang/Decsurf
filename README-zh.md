@@ -36,13 +36,13 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 | 系统 | 版本 | 芯片 / 架构 | 安装包 |
 | --- | --- | --- | --- |
-| macOS | 13 Ventura 及以上 | Apple Silicon（arm64，未打 Intel 包） | `Decsurf-<版本>.dmg`、Homebrew Cask |
+| macOS | 13 Ventura 及以上 | Apple Silicon（arm64）/ Intel（amd64） | `Decsurf-<版本>-arm64.dmg`、`Decsurf-<版本>-amd64.dmg`、Homebrew Cask |
 | Windows | 10 及以上 | x64 | `Decsurf-<版本>.exe`（NSIS 安装包） |
 | Linux | 仍在维护的发行版（Ubuntu 22.04+、Debian 12+、Fedora 等） | x64 | `Decsurf-<版本>.AppImage`、`Decsurf-<版本>.deb` |
 | iOS / iPadOS | 15.0 及以上 | arm64 | `Decsurf-<版本>.ipa` / `.tipa`（TrollStore 或开发者证书） |
 
 - 系统版本下限由 Electron 45 决定（macOS 13、Windows 10）。
-- 只打了上表这些架构：Intel Mac、Windows on ARM、Linux arm64、Android 目前都没有包。
+- 只打了上表这些架构：Windows on ARM、Linux arm64、Android 目前都没有包。
 - Linux 的 AppImage 需要 FUSE 2（`sudo apt install libfuse2`），或者加 `--appimage-extract-and-run` 直接跑。
 - 底图瓦片来自第三方在线服务：看过的瓦片会自动缓存，也能在「离线地图」里按档次下载到本机；断网时已缓存的部分照常显示，没缓存到的区域会空白。
 

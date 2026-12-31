@@ -36,13 +36,13 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 | OS | Version | Chip / Arch | Installer |
 | --- | --- | --- | --- |
-| macOS | 13 Ventura or later | Apple Silicon (arm64, no Intel build) | `Decsurf-<version>.dmg`, Homebrew Cask |
+| macOS | 13 Ventura or later | Apple Silicon (arm64) / Intel (amd64) | `Decsurf-<version>-arm64.dmg`, `Decsurf-<version>-amd64.dmg`, Homebrew Cask |
 | Windows | 10 or later | x64 | `Decsurf-<version>.exe` (NSIS installer) |
 | Linux | maintained distros (Ubuntu 22.04+, Debian 12+, Fedora, etc.) | x64 | `Decsurf-<version>.AppImage`, `Decsurf-<version>.deb` |
 | iOS / iPadOS | 15.0 or later | arm64 | `Decsurf-<version>.ipa` / `.tipa` (TrollStore or a developer certificate) |
 
 - The version floors come from Electron 45 (macOS 13, Windows 10).
-- Only the architectures above are packaged: no Intel Mac, Windows on ARM, Linux arm64 or Android build yet.
+- Only the architectures above are packaged: no Windows on ARM, Linux arm64 or Android build yet.
 - The Linux AppImage needs FUSE 2 (`sudo apt install libfuse2`), or run it with `--appimage-extract-and-run`.
 - Map tiles come from a third-party online service: tiles you have viewed are cached automatically, and you can also download them to your device by tier in "Offline Map"; cached tiles still show when offline, while areas that were never cached show blank.
 

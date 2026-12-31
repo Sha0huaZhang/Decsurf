@@ -20,10 +20,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: macOS
+          - label: macOS (arm64)
             os: macos-latest
-            args: --mac dmg
-            artifact: macos
+            args: --mac dmg --arm64 -c.mac.artifactName='Decsurf-${version}-arm64.${ext}'
+            artifact: macos-arm64
+          - label: macOS (amd64)
+            os: macos-latest
+            args: --mac dmg --x64 -c.mac.artifactName='Decsurf-${version}-amd64.${ext}'
+            artifact: macos-amd64
           - label: Windows
             os: windows-latest
             args: --win nsis

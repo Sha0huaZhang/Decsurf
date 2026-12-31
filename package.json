@@ -1,6 +1,6 @@
 {
   "name": "decsurf",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Decsurf · 自建台风 — 台风爱好者自建台风路径的工具",
   "scripts": {
     "dev": "vite",

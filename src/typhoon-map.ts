@@ -56,6 +56,91 @@ function hasRadius(r: WindRadius): boolean {
   return Array.isArray(r) ? r.some((n) => n > 0) : r > 0;
 }
 
+type PixelRadii = [number, number, number, number];
+
+interface WindCircleInternals {
+  _map: L.Map;
+  _latlng: L.LatLng;
+  _point: L.Point;
+  _pxBounds: L.Bounds;
+  _radius: number;
+  _renderer: {
+    _setPath?: (layer: L.Layer, path: string) => void;
+    _updateCircle?: (layer: L.Layer) => void;
+  };
+  _empty(): boolean;
+  _clickTolerance(): number;
+}
+
+// 四象限风圈：沿用参考站 DirectionWindCircle 的做法，用 SVG 圆弧命令绘制，
+// 任意缩放级别下弧线都是真正的圆弧（不是折线近似）。
+class DirectionWindCircle extends L.Circle {
+  private readonly quadKm: WindQuad;
+  private pixelRadii: PixelRadii = [1, 1, 1, 1];
+
+  constructor(
+    latlng: L.LatLngExpression,
+    quadKm: WindQuad,
+    options: L.CircleMarkerOptions,
+  ) {
+    super(latlng, { ...options, radius: Math.max(...quadKm) * 1000 });
+    this.quadKm = quadKm;
+  }
+
+  // Leaflet 内部钩子：按四象限分别算出像素半径
+  protected _project(): void {
+    const self = this as unknown as WindCircleInternals;
+    const map = self._map;
+    const latlng = self._latlng;
+    const point = map.latLngToLayerPoint(latlng);
+    self._point = point;
+    this.pixelRadii = this.quadKm.map((km, q) => {
+      const [lat, lng] = destinationPoint(
+        latlng.lat,
+        latlng.lng,
+        q * 90 + 45,
+        Math.min(km, 3000),
+      );
+      const p = map.latLngToLayerPoint(L.latLng(lat, lng));
+      return Math.max(point.distanceTo(p), 1);
+    }) as PixelRadii;
+    const r = Math.max(...this.pixelRadii);
+    self._radius = r;
+    const w = r + self._clickTolerance();
+    self._pxBounds = L.bounds(point.subtract([w, w]), point.add([w, w]));
+  }
+
+  // Leaflet 内部钩子：输出 SVG 路径（四个象限各一段圆弧）
+  protected _updatePath(): void {
+    const self = this as unknown as WindCircleInternals;
+    if (self._empty() || !self._renderer._setPath) {
+      self._renderer._updateCircle?.(this);
+      return;
+    }
+    self._renderer._setPath(this, this.arcPath());
+  }
+
+  private arcPath(): string {
+    const center = (this as unknown as WindCircleInternals)._point;
+    const radii = this.pixelRadii;
+    const at = (bearing: number, r: number): L.Point => {
+      const a = ((bearing - 90) * Math.PI) / 180;
+      return L.point(
+        Math.round(center.x + Math.cos(a) * r),
+        Math.round(center.y + Math.sin(a) * r),
+      );
+    };
+    let d = '';
+    for (let q = 0; q < 4; q++) {
+      const start = at(q * 90, radii[q]);
+      const end = at((q + 1) * 90, radii[q]);
+      d += q === 0 ? `M${start.x},${start.y}` : `L${start.x},${start.y}`;
+      d += `A ${radii[q]},${radii[q]}, 0, 0, 1, ${end.x},${end.y} `;
+    }
+    return `${d}z`;
+  }
+}
+
 // 点击弹窗内容，结构参照参考站 typhoonPopup
 function popupHtml(name: string, p: TrackPoint): string {
   const level = intensityOf(p.strong);
@@ -262,7 +347,7 @@ export class TyphoonMap {
       [p.radius12, 'red', 0.4, 0.05],
     ];
     for (const [radius, color, opacity, fillOpacity] of levels) {
-      const style: L.PolylineOptions = {
+      const style: L.CircleMarkerOptions = {
         color,
         weight: 1,
         opacity,
@@ -270,13 +355,11 @@ export class TyphoonMap {
         fillColor: color,
         fillOpacity,
         interactive: false,
-        smoothFactor: 0,
-        lineJoin: 'round',
-        lineCap: 'round',
       };
       if (Array.isArray(radius)) {
-        const pts = this.quadPolygon(p.lat, p.lng, radius);
-        if (pts.length) L.polygon(pts, style).addTo(this.layerGroup);
+        if (hasRadius(radius)) {
+          new DirectionWindCircle([p.lat, p.lng], radius, style).addTo(this.layerGroup);
+        }
       } else {
         if (!Number.isFinite(radius) || radius <= 0) continue;
         L.circle([p.lat, p.lng], {
@@ -285,21 +368,6 @@ export class TyphoonMap {
         }).addTo(this.layerGroup);
       }
     }
-  }
-
-  // 四象限风圈：[东北,东南,西南,西北] 对应方位角 0-90 / 90-180 / 180-270 / 270-360
-  private quadPolygon(lat: number, lng: number, quad: WindQuad): L.LatLngExpression[] {
-    const pts: L.LatLngExpression[] = [];
-    const steps = 90;
-    for (let q = 0; q < 4; q++) {
-      const r = Number.isFinite(quad[q]) ? Math.min(quad[q], 3000) : 0;
-      if (r <= 0) continue;
-      const start = q * 90;
-      for (let s = 0; s <= steps; s++) {
-        pts.push(destinationPoint(lat, lng, start + (90 * s) / steps, r));
-      }
-    }
-    return pts;
   }
 
   setSelected(index: number): void {

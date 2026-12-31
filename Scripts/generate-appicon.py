@@ -32,6 +32,7 @@ FAVICON = os.path.join(REPO_ROOT, "public", "favicon.png")
 
 MASTER = 1024             # master canvas size
 TILE = 824                # Apple's macOS icon grid: side of the rounded square
+INNER = 0.84              # artwork's share of the tile, leaving breathing room inside it
 SQUIRCLE_N = 5            # superellipse exponent (Apple-like continuous corners)
 SUPERSAMPLE = 8           # supersampling factor for the corner mask
 PLATE = (255, 255, 255)   # fill behind the artwork
@@ -100,7 +101,8 @@ def build_master(source):
         raise SystemExit(f"{source}: image is fully transparent")
     art = art.crop(bbox)
 
-    scale = min(TILE / art.width, TILE / art.height)
+    box = round(TILE * INNER)
+    scale = min(box / art.width, box / art.height)
     art = art.resize(
         (max(1, round(art.width * scale)), max(1, round(art.height * scale))),
         Image.LANCZOS,

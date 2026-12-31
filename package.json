@@ -8,7 +8,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "app": "npm run build && electron .",
-    "app:dist": "npm run build && electron-builder --mac dir"
+    "app:dist": "npm run build && electron-builder --mac dir",
+    "icon": "python3 Scripts/generate-appicon.py"
   },
   "repository": {
     "type": "git",
@@ -54,18 +55,21 @@
       ],
       "category": "public.app-category.weather",
       "identity": null,
-      "darkModeSupport": false
+      "darkModeSupport": false,
+      "icon": "build/icon.icns"
     },
     "win": {
       "target": [
         "dir"
-      ]
+      ],
+      "icon": "build/icon.png"
     },
     "linux": {
       "target": [
         "dir"
       ],
-      "category": "Science"
+      "category": "Science",
+      "icon": "build/icon.png"
     }
   }
 }

@@ -477,7 +477,7 @@ function deletePoint(index: number): void {
   refreshAll();
 }
 
-// 在选中的轨迹点上放一面登陆小旗（地点文字之后在「登陆」面板里补）
+// 在选中的轨迹点上放一个登陆点（地点文字之后在「登陆」面板里补）
 function addLandingFromPoint(index: number): void {
   const p = typhoon.points[index];
   if (!p) return;
@@ -558,7 +558,7 @@ document.addEventListener('keydown', (e) => {
       el.tagName === 'SELECT' ||
       el.isContentEditable);
 
-  // ⌥F：给选中的轨迹点添加登陆小旗（macOS 上 Option+F 的 e.key 是 ƒ，所以用 e.code 判断）
+  // ⌥F：给选中的轨迹点添加登陆点（macOS 上 Option+F 的 e.key 是 ƒ，所以用 e.code 判断）
   if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF') {
     if (typing || selectedIndex < 0 || !typhoon.points[selectedIndex]) return;
     e.preventDefault();

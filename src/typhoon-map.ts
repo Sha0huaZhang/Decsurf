@@ -211,6 +211,8 @@ export class TyphoonMap {
         fillOpacity,
         interactive: false,
         smoothFactor: 0,
+        lineJoin: 'round',
+        lineCap: 'round',
       };
       if (Array.isArray(radius)) {
         const pts = this.quadPolygon(p.lat, p.lng, radius);
@@ -228,7 +230,7 @@ export class TyphoonMap {
   // 四象限风圈：[东北,东南,西南,西北] 对应方位角 0-90 / 90-180 / 180-270 / 270-360
   private quadPolygon(lat: number, lng: number, quad: WindQuad): L.LatLngExpression[] {
     const pts: L.LatLngExpression[] = [];
-    const steps = 32;
+    const steps = 90;
     for (let q = 0; q < 4; q++) {
       const r = Number.isFinite(quad[q]) ? Math.min(quad[q], 3000) : 0;
       if (r <= 0) continue;

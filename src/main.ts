@@ -1107,17 +1107,19 @@ function refreshPreview(): void {
   const shown = previewShownTyphoons();
   tmap.renderMany(shown.map((s) => s.typhoon));
 
-  const active = shown.find((s) => s.id === previewTyphoonId)?.typhoon;
-  if (!active) {
-    pvTitle.textContent = '';
-    pvTitle.hidden = true;
-    return;
-  }
-  const last = active.points[active.points.length - 1];
-  const power = last ? (last.power > 17 ? '17级以上' : `${last.power}级`) : '';
-  pvTitle.textContent =
-    `${active.tfbh || ''}${active.name || ''}` + (power ? `(风力${power})` : '');
-  pvTitle.hidden = !pvTitle.textContent;
+  // 顶部标题：每个正在显示的台风各占一行
+  pvTitle.replaceChildren(
+    ...shown.map((s) => {
+      const line = document.createElement('div');
+      line.className = 'pv-title-line';
+      const last = s.typhoon.points[s.typhoon.points.length - 1];
+      const power = last ? (last.power > 17 ? '17级以上' : `${last.power}级`) : '';
+      line.textContent =
+        `${s.typhoon.tfbh || ''}${s.typhoon.name || ''}` + (power ? `(风力${power})` : '');
+      return line;
+    }),
+  );
+  pvTitle.hidden = shown.length === 0;
 }
 
 function refreshPreviewList(): void {

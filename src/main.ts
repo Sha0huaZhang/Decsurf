@@ -705,7 +705,38 @@ splitterEl.addEventListener('dblclick', () => {
 // ---------- 预览模式 ----------
 const pvUi = $<HTMLDivElement>('#preview-ui');
 const pvTitle = $<HTMLDivElement>('#pv-title');
-const pvDateInput = $<HTMLInputElement>('#pv-date');
+const pvDateY = $<HTMLInputElement>('#pv-date-y');
+const pvDateM = $<HTMLInputElement>('#pv-date-m');
+const pvDateD = $<HTMLInputElement>('#pv-date-d');
+
+function clearDateInputs(): void {
+  pvDateY.value = '';
+  pvDateM.value = '';
+  pvDateD.value = '';
+}
+
+function readDateInputs(): string {
+  const y = pvDateY.value.trim();
+  const m = pvDateM.value.trim();
+  const d = pvDateD.value.trim();
+  if (!y && !m && !d) return '';
+  if (!/^\d{4}$/.test(y)) return '';
+  const mi = Number(m);
+  const di = Number(d);
+  if (!Number.isInteger(mi) || mi < 1 || mi > 12) return '';
+  if (!Number.isInteger(di) || di < 1 || di > 31) return '';
+  const dt = new Date(Number(y), mi - 1, di);
+  if (dt.getFullYear() !== Number(y) || dt.getMonth() !== mi - 1 || dt.getDate() !== di) {
+    return '';
+  }
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `${y}-${p2(mi)}-${p2(di)}`;
+}
+
+function onDateInput(): void {
+  previewDate = readDateInputs();
+  refreshPreview();
+}
 const pvYearSelect = $<HTMLSelectElement>('#pv-year');
 const pvListTbody = $<HTMLTableSectionElement>('#pv-list-tbody');
 const pvList = $<HTMLDivElement>('#pv-list');
@@ -815,7 +846,7 @@ function loadPreviewTyphoon(id: number): void {
   previewTyphoon = normalizeTyphoon(t);
   previewTyphoonId = id;
   previewDate = '';
-  pvDateInput.value = '';
+  clearDateInputs();
   previewYear = (previewTyphoon.tfbh || '').slice(0, 4);
   refreshPreviewList();
   refreshPreview();
@@ -828,7 +859,7 @@ function enterPreview(): void {
   document.body.classList.add('preview-mode');
   pvUi.hidden = false;
   previewDate = '';
-  pvDateInput.value = '';
+  clearDateInputs();
   previewYear = '';
   previewTyphoonId = currentId;
   const t = currentId >= 0 ? db.getTyphoon(currentId) : null;
@@ -858,13 +889,13 @@ pvYearSelect.addEventListener('change', () => {
   previewYear = pvYearSelect.value;
   refreshPreviewList();
 });
-pvDateInput.addEventListener('change', () => {
-  previewDate = pvDateInput.value;
-  refreshPreview();
-});
+for (const el of [pvDateY, pvDateM, pvDateD]) {
+  el.addEventListener('input', onDateInput);
+  el.addEventListener('change', onDateInput);
+}
 $<HTMLButtonElement>('#pv-date-clear').addEventListener('click', () => {
   previewDate = '';
-  pvDateInput.value = '';
+  clearDateInputs();
   refreshPreview();
 });
 

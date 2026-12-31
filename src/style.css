@@ -746,10 +746,23 @@ body.preview-mode .workspace {
 }
 
 .pv-date input {
+  width: 54px;
   padding: 2px 4px;
   border: 1px solid var(--border);
   border-radius: 5px;
   font-size: 12px;
+  text-align: center;
+}
+
+.pv-date input::-webkit-outer-spin-button,
+.pv-date input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.pv-date input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .pv-date button {

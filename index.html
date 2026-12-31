@@ -124,7 +124,12 @@
             </div>
 
             <div class="pv-date">
-              <label>日期 <input type="date" id="pv-date" /></label>
+              <span>日期</span>
+              <input type="number" id="pv-date-y" min="1900" max="9999" placeholder="年" title="年" />
+              <span>/</span>
+              <input type="number" id="pv-date-m" min="1" max="12" placeholder="月" title="月" />
+              <span>/</span>
+              <input type="number" id="pv-date-d" min="1" max="31" placeholder="日" title="日" />
               <button type="button" id="pv-date-clear" title="显示完整路径">最新</button>
             </div>
 

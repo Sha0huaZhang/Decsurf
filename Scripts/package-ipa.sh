@@ -32,8 +32,11 @@ rm -rf "$IOS_DIR/www"
 cp -R "$REPO_ROOT/dist" "$IOS_DIR/www"
 
 echo "==> 生成 Xcode 工程"
-if [[ ! -d "$IOS_DIR/Decsurf.xcodeproj" ]]; then
+if command -v xcodegen >/dev/null 2>&1; then
     ( cd "$IOS_DIR" && xcodegen generate )
+elif [[ ! -d "$IOS_DIR/Decsurf.xcodeproj" ]]; then
+    echo "error: 需要 xcodegen（brew install xcodegen）" >&2
+    exit 1
 fi
 
 echo "==> 构建 Decsurf (Release, iphoneos)"
@@ -78,6 +81,9 @@ mkdir -p "$OUT_DIR"
 IPA="$OUT_DIR/Decsurf-$VERSION.ipa"
 rm -f "$IPA"
 ( cd "$STAGE" && zip -qry "$IPA" Payload )
+
+# TrollStore 认 .tipa 这个扩展名，内容与 .ipa 完全相同
+cp "$IPA" "${IPA%.ipa}.tipa"
 
 echo "==> ${IPA} ($(du -h "$IPA" | cut -f1))"
 echo "    TrollStore：直接安装这个 .ipa"

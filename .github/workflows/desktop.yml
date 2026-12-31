@@ -22,11 +22,11 @@ jobs:
         include:
           - label: macOS
             os: macos-latest
-            args: --mac zip
+            args: --mac dmg
             artifact: macos
           - label: Windows
             os: windows-latest
-            args: --win nsis zip
+            args: --win nsis
             artifact: windows
           - label: Linux
             os: ubuntu-latest
@@ -53,10 +53,10 @@ jobs:
         with:
           name: decsurf-${{ matrix.artifact }}
           path: |
-            release/*.exe
-            release/*.zip
-            release/*.AppImage
-            release/*.deb
+            release/Decsurf-*.exe
+            release/Decsurf-*.dmg
+            release/Decsurf-*.AppImage
+            release/Decsurf-*.deb
           if-no-files-found: error
 
   release:
@@ -76,5 +76,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Decsurf $TAG" --notes "Decsurf $TAG"
+          TITLE="${TAG#v} (preview)"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TITLE" --notes "Decsurf $TAG — 页面风格复刻自福建省海洋预报台的台风路径页。纯属虚构，仅供娱乐。"
           gh release upload "$TAG" artifacts/* --clobber

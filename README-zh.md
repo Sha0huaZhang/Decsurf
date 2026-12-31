@@ -70,4 +70,6 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 (原谅我暂时没拍这张图)  
 
+**多个机构结果不一致？我们来对比**
+(7,8)
 **其他功能，尽在探索！**  

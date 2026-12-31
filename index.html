@@ -110,7 +110,7 @@ img { max-width: 100%; }
 .hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(40px, 6vw, 88px) 0 46px;
+  padding: clamp(44px, 6vw, 96px) 0 60px;
 }
 .hero__inner {
   position: relative;
@@ -121,20 +121,20 @@ img { max-width: 100%; }
   padding: 0 22px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 26px;
+  gap: 34px;
   align-items: start;
 }
 .hero__head { text-align: center; }
-.hero__meta { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.hero__meta { display: flex; flex-direction: column; align-items: center; gap: 26px; text-align: center; }
 .hero__brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(12px, 1.8vw, 20px);
-  margin-bottom: 18px;
+  gap: clamp(14px, 2vw, 26px);
+  margin-bottom: 26px;
 }
 .hero__logo {
-  width: clamp(60px, 7vw, 92px);
+  width: clamp(68px, 8.4vw, 108px);
   height: auto;
   display: block;
   animation: float 7s ease-in-out infinite alternate;
@@ -145,7 +145,7 @@ img { max-width: 100%; }
 }
 .hero__title {
   margin: 0;
-  font-size: clamp(2.5rem, 5.4vw, 4.2rem);
+  font-size: clamp(2.6rem, 5.8vw, 4.7rem);
   font-weight: 650;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -154,10 +154,10 @@ img { max-width: 100%; }
 .tagline {
   margin: 0 auto;
   max-width: 30em;
-  font-size: clamp(1.05rem, 1.5vw, 1.25rem);
+  font-size: clamp(1.1rem, 1.7vw, 1.4rem);
   color: #CFE2F6;
 }
-.hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 16px; align-items: center; }
+.hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 20px; align-items: center; }
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -190,16 +190,16 @@ img { max-width: 100%; }
 .version-block {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 8px 22px;
   align-self: center;
-  padding: 7px 16px;
+  padding: 9px 22px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
-  font-size: 0.86rem;
+  font-size: 0.92rem;
   color: var(--muted);
 }
-.version-block > div { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.version-block > div { display: flex; flex-wrap: wrap; gap: 8px 22px; }
 .version-block .v-line:first-child { color: #fff; font-weight: 600; }
 .page {
   width: 100%;
@@ -208,7 +208,7 @@ img { max-width: 100%; }
   padding: 0 22px 90px;
 }
 .doc-zh .block + .block,
-.doc-en .block + .block { margin-top: 26px; }
+.doc-en .block + .block { margin-top: 30px; }
 .block {
   padding: 26px 30px;
   background: var(--panel);

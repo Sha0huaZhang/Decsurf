@@ -63,6 +63,42 @@
             </div>
           </div>
           <div class="legend" id="legend"></div>
+
+          <div class="forecast-panel">
+            <div class="forecast-head">
+              <span>预报</span>
+              <span class="forecast-actions">
+                <select id="forecast-agency" title="选择预报机构"></select>
+                <button id="btn-add-forecast" title="为所选机构新增一条预报路径">＋ 添加预报</button>
+                <button id="btn-add-forecast-point" title="给当前预报追加一个预报点">＋ 点</button>
+              </span>
+            </div>
+            <div class="forecast-tabs" id="forecast-tabs"></div>
+            <div class="table-wrap forecast-wrap">
+              <table class="track-table forecast-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>时间</th>
+                    <th title="东经为正，西经为负">经度</th>
+                    <th title="北纬为正，南纬为负">纬度</th>
+                    <th>强度</th>
+                    <th>气压(hPa)</th>
+                    <th>风速(m/s)</th>
+                    <th>风力(级)</th>
+                    <th title="单值，或四方向逗号分隔：东北,东南,西南,西北">7级风圈(km)</th>
+                    <th title="单值，或四方向逗号分隔：东北,东南,西南,西北">10级风圈(km)</th>
+                    <th title="单值，或四方向逗号分隔：东北,东南,西南,西北">12级风圈(km)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="forecast-tbody"></tbody>
+              </table>
+              <div id="forecast-empty" class="empty-hint">
+                选择机构后点「＋ 添加预报」创建预报；点上方机构标签切换编辑。
+              </div>
+            </div>
+          </div>
         </section>
 
         <div class="splitter" id="splitter" title="拖动调整地图/编辑区比例（双击恢复默认）"></div>

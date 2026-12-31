@@ -23,6 +23,11 @@ export interface TrackPoint {
   radius12: WindRadius;  // 12 级风圈半径 km
 }
 
+export interface ForecastSet {
+  sets: string;      // 机构名，如 中国 / 日本 / 美国 / 韩国 / 欧洲 / 香港 / 台湾
+  points: TrackPoint[];
+}
+
 export interface Typhoon {
   tfbh: string;      // 台风编号
   name: string;      // 中文名
@@ -30,4 +35,5 @@ export interface Typhoon {
   begin_time: string;
   end_time: string;
   points: TrackPoint[];
+  forecast: ForecastSet[];
 }

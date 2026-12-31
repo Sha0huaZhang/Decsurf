@@ -327,6 +327,81 @@ button.primary:hover {
   display: inline-block;
 }
 
+/* ---------- 预报面板 ---------- */
+.forecast-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 42%;
+  border-top: 1px solid var(--border);
+}
+
+.forecast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.forecast-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.forecast-actions select {
+  max-width: 88px;
+  padding: 3px 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  background: #fff;
+}
+
+.forecast-actions button {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+.forecast-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px 6px;
+}
+
+.forecast-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.forecast-chip.active {
+  border-color: var(--accent);
+  background: #eff6ff;
+  color: var(--accent);
+}
+
+.forecast-chip-del {
+  color: #dc2626;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.forecast-wrap {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 8px;
+}
+
 /* ---------- 地图上的轨迹点标记 ---------- */
 .tf-marker {
   background: transparent;

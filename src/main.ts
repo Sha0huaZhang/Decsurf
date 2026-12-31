@@ -1,6 +1,7 @@
 import './style.css';
-import type { TrackPoint, Typhoon, WindRadius } from './types';
+import type { ForecastSet, TrackPoint, Typhoon, WindRadius } from './types';
 import {
+  FORECAST_AGENCIES,
   INTENSITY_LEVELS,
   SAMPLE_TYPHOON,
   addHours,
@@ -62,11 +63,24 @@ function normalizeTyphoon(raw: unknown): Typhoon {
     ? r.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
     : [];
   const rawTfbh = typeof r.tfbh === 'string' ? r.tfbh : '';
+  const forecast = Array.isArray(r.forecast)
+    ? r.forecast
+        .map((f) => {
+          const fs = f as Partial<ForecastSet>;
+          const sets = typeof fs.sets === 'string' ? fs.sets : '';
+          const pts = Array.isArray(fs.points)
+            ? fs.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
+            : [];
+          return { sets, points: pts };
+        })
+        .filter((f) => f.sets)
+    : [];
   return newTyphoon({
     tfbh: normalizeTfbh(rawTfbh) ?? rawTfbh,
     name: typeof r.name === 'string' ? r.name : '',
     ename: typeof r.ename === 'string' ? r.ename : '',
     points,
+    forecast,
   });
 }
 
@@ -75,6 +89,7 @@ let db: TyphoonDB | null = null;
 let typhoon: Typhoon = newTyphoon();
 let currentId = -1;
 let selectedIndex = -1;
+let activeForecastSets: string | null = null;
 
 let flushTimer: number | null = null;
 function scheduleFlush(): void {
@@ -134,6 +149,111 @@ const table = new TableEditor($<HTMLTableSectionElement>('#track-tbody'), {
   onDelete: (i) => deletePoint(i),
 });
 
+// ---------- 预报（机构预报路径） ----------
+function getActiveForecast(): ForecastSet | null {
+  if (!typhoon.forecast || !activeForecastSets) return null;
+  return typhoon.forecast.find((f) => f.sets === activeForecastSets) ?? null;
+}
+
+function applyCellValue(field: PointField, value: PointValue, commit: boolean): PointValue | null {
+  let v: PointValue = value;
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return null;
+    if (commit) v = clampField(field, round3(v));
+  } else if (Array.isArray(v)) {
+    if (commit) {
+      v = clampRadiusValue(field as 'radius7' | 'radius10' | 'radius12', v as WindRadius);
+    }
+  }
+  return v;
+}
+
+const forecastTable = new TableEditor($<HTMLTableSectionElement>('#forecast-tbody'), {
+  onChange: (i, field, value) => onForecastCellChange(i, field, value, false),
+  onCommit: (i, field, value) => onForecastCellChange(i, field, value, true),
+  onInvalidCommit: (i) => {
+    const f = getActiveForecast();
+    if (f && f.points[i]) forecastTable.syncRow(i, f.points[i]);
+  },
+  onSelect: () => {},
+  onDelete: (i) => deleteForecastPoint(i),
+});
+
+function onForecastCellChange(
+  index: number,
+  field: PointField,
+  value: PointValue,
+  commit: boolean,
+): void {
+  const f = getActiveForecast();
+  const p = f?.points[index];
+  if (!p) return;
+  const v = applyCellValue(field, value, commit);
+  if (v === null) return;
+  (p as unknown as Record<string, unknown>)[field] = v;
+  if (commit) forecastTable.syncRow(index, p);
+  refreshMap();
+  saveCurrent();
+}
+
+function deleteForecastPoint(index: number): void {
+  const f = getActiveForecast();
+  if (!f) return;
+  f.points.splice(index, 1);
+  refreshAll();
+}
+
+function deleteForecastSet(sets: string): void {
+  typhoon.forecast = (typhoon.forecast ?? []).filter((f) => f.sets !== sets);
+  if (activeForecastSets === sets) activeForecastSets = null;
+  refreshAll();
+}
+
+function refreshForecastUI(): void {
+  const sets = typhoon.forecast ?? [];
+  if (activeForecastSets && !sets.some((s) => s.sets === activeForecastSets)) {
+    activeForecastSets = null;
+  }
+  if (!activeForecastSets && sets.length > 0) {
+    activeForecastSets = sets[0].sets;
+  }
+
+  const tabs = $<HTMLDivElement>('#forecast-tabs');
+  tabs.replaceChildren(
+    ...sets.map((s) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'forecast-chip' + (s.sets === activeForecastSets ? ' active' : '');
+      btn.title = '点击切换编辑该机构预报';
+      const label = document.createElement('span');
+      label.textContent = `${s.sets} (${s.points.length})`;
+      const del = document.createElement('span');
+      del.className = 'forecast-chip-del';
+      del.textContent = '×';
+      del.title = '删除该机构预报';
+      del.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        deleteForecastSet(s.sets);
+      });
+      btn.append(label, del);
+      btn.addEventListener('click', () => {
+        activeForecastSets = s.sets;
+        refreshForecastUI();
+      });
+      return btn;
+    }),
+  );
+
+  const active = getActiveForecast();
+  if (active) {
+    forecastTable.render({ ...newTyphoon(), points: active.points }, -1);
+  } else {
+    $<HTMLTableSectionElement>('#forecast-tbody').replaceChildren();
+  }
+  $<HTMLDivElement>('#forecast-empty').style.display =
+    active && active.points.length ? 'none' : 'block';
+}
+
 // ---------- 交互逻辑 ----------
 function selectPoint(index: number): void {
   selectedIndex = index;
@@ -144,15 +264,8 @@ function selectPoint(index: number): void {
 function onCellChange(index: number, field: PointField, value: PointValue, commit: boolean): void {
   const p = typhoon.points[index];
   if (!p) return;
-  let v: PointValue = value;
-  if (typeof v === 'number') {
-    if (!Number.isFinite(v)) return;
-    if (commit) v = clampField(field, round3(v));
-  } else if (Array.isArray(v)) {
-    if (commit) {
-      v = clampRadiusValue(field as 'radius7' | 'radius10' | 'radius12', v as WindRadius);
-    }
-  }
+  const v = applyCellValue(field, value, commit);
+  if (v === null) return;
   (p as unknown as Record<string, unknown>)[field] = v;
   if (commit) table.syncRow(index, p);
   deriveTimes(typhoon);
@@ -257,6 +370,7 @@ function refreshAll(): void {
   table.render(typhoon, selectedIndex);
   tmap.render(typhoon, selectedIndex);
   updateStatus();
+  refreshForecastUI();
   saveCurrent();
 }
 
@@ -286,6 +400,7 @@ function loadTyphoon(id: number): void {
   typhoon = normalizeTyphoon(t);
   currentId = id;
   selectedIndex = -1;
+  activeForecastSets = null;
   syncMetaInputs();
   refreshAll();
   typhoonSelect.value = String(currentId);
@@ -347,6 +462,50 @@ $<HTMLDivElement>('#legend').innerHTML = INTENSITY_LEVELS.map(
 $<HTMLButtonElement>('#btn-add').addEventListener('click', () => {
   const c = tmap.map.getCenter();
   addPointAt(c.lat, c.lng);
+});
+
+// ---------- 预报按钮 ----------
+const agencySelect = $<HTMLSelectElement>('#forecast-agency');
+agencySelect.replaceChildren(
+  ...FORECAST_AGENCIES.map((a) => {
+    const o = document.createElement('option');
+    o.value = a;
+    o.textContent = a;
+    return o;
+  }),
+);
+
+$<HTMLButtonElement>('#btn-add-forecast').addEventListener('click', () => {
+  const agency = agencySelect.value;
+  if (!agency) return;
+  typhoon.forecast = typhoon.forecast ?? [];
+  if (typhoon.forecast.some((f) => f.sets === agency)) {
+    activeForecastSets = agency;
+    refreshForecastUI();
+    return;
+  }
+  const base = typhoon.points[typhoon.points.length - 1] ?? newPoint({ time: nowLocalInput() });
+  const pts: TrackPoint[] = [];
+  for (let k = 1; k <= 3; k++) {
+    pts.push(newPoint({ ...base, time: addHours(base.time, 6 * k) }));
+  }
+  typhoon.forecast.push({ sets: agency, points: pts });
+  activeForecastSets = agency;
+  refreshAll();
+});
+
+$<HTMLButtonElement>('#btn-add-forecast-point').addEventListener('click', () => {
+  const f = getActiveForecast();
+  if (!f) {
+    alert('请先添加/选择一个机构预报');
+    return;
+  }
+  const base =
+    f.points[f.points.length - 1] ??
+    typhoon.points[typhoon.points.length - 1] ??
+    newPoint({ time: nowLocalInput() });
+  f.points.push(newPoint({ ...base, time: addHours(base.time, 6) }));
+  refreshAll();
 });
 
 typhoonSelect.addEventListener('change', () => {

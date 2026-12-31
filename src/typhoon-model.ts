@@ -52,9 +52,33 @@ export function newTyphoon(overrides: Partial<Typhoon> = {}): Typhoon {
     begin_time: '',
     end_time: '',
     points: [],
+    forecast: [],
     ...overrides,
   };
 }
+
+// 预报机构（配色/minZoom 取自参考站 forecast_stations）
+export const FORECAST_AGENCIES = ['中国', '日本', '美国', '韩国', '欧洲', '香港', '台湾'] as const;
+
+export const FORECAST_COLORS: Record<string, string> = {
+  中国: '#FF4050',
+  日本: '#43FF4B',
+  美国: '#40DDFF',
+  韩国: '#669999',
+  欧洲: '#185CBA',
+  香港: '#FF66FF',
+  台湾: '#FFA040',
+};
+
+export const FORECAST_MIN_ZOOM: Record<string, number> = {
+  中国: 2,
+  日本: 5,
+  美国: 5,
+  韩国: 5,
+  欧洲: 5,
+  香港: 5,
+  台湾: 5,
+};
 
 // 各数值字段的合理区间，用于防止极端/非有限值破坏渲染
 export const FIELD_LIMITS: Partial<Record<keyof TrackPoint, [number, number]>> = {
@@ -184,4 +208,5 @@ export const SAMPLE_TYPHOON: Typhoon = {
     newPoint({ time: '2026-07-20T20:00', lng: 118.5, lat: 23.8, strong: 'TY',  pressure: 970,  speed: 35, power: 12, radius7: 220, radius10: 80 }),
     newPoint({ time: '2026-07-21T08:00', lng: 117.0, lat: 25.0, strong: 'TS',  pressure: 995,  speed: 18, power: 8,  radius7: [120, 100, 80, 110], radius10: 0 }),
   ],
+  forecast: [],
 };

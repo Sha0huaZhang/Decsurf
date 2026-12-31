@@ -8,6 +8,8 @@ import {
   formatPointTitleTime,
   formatLastTimeLabel,
   TRACK_LINE_STYLE,
+  FORECAST_COLORS,
+  FORECAST_MIN_ZOOM,
 } from './typhoon-model';
 
 export interface TyphoonMapOptions {
@@ -196,7 +198,7 @@ class DirectionWindCircle extends L.Circle {
 }
 
 // 点击弹窗内容，结构参照参考站 typhoonPopup
-function popupHtml(name: string, p: TrackPoint): string {
+function popupHtml(name: string, p: TrackPoint, titleOverride?: string): string {
   const level = intensityOf(p.strong);
   const lngText = `${p.lng < 0 ? '西经' : '东经'}${Math.abs(p.lng)}°`;
   const latText = `${p.lat < 0 ? '南纬' : '北纬'}${Math.abs(p.lat)}°`;
@@ -224,7 +226,9 @@ function popupHtml(name: string, p: TrackPoint): string {
 
   return (
     `<div class="typhoonPopupContont">` +
-    `<div class="typhoonPopupTitle">[${name || '-'}]&nbsp;${formatPointTitleTime(p.time)}` +
+    `<div class="typhoonPopupTitle">${
+      titleOverride ?? `[${name || '-'}]&nbsp;${formatPointTitleTime(p.time)}`
+    }` +
     `<span class="typhoonPopupClose"></span></div>` +
     body +
     `</div>`
@@ -241,6 +245,8 @@ export class TyphoonMap {
   private yuntuanMarker: L.Marker | null = null;
   private labelMarkers: Array<{ marker: L.Marker; minZoom: number; layer: L.LayerGroup }> = [];
   private staticLabelMarkers: Array<{ marker: L.Marker; minZoom: number; layer: L.LayerGroup }> = [];
+  private forecastLayer: L.LayerGroup;
+  private forecastGroups: Array<{ group: L.LayerGroup; minZoom: number }> = [];
   private typhoonName = '';
   private popupEl: HTMLDivElement | null = null;
   private popupLatLng: L.LatLng | null = null;
@@ -273,19 +279,25 @@ export class TyphoonMap {
 
     this.warnLayer = L.layerGroup().addTo(this.map);
     this.addWarnLines();
+    this.forecastLayer = L.layerGroup().addTo(this.map);
 
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       this.options.onMapClick?.(e.latlng);
     });
     this.map.on('click', () => this.closePopup());
     this.map.on('move', () => this.positionPopup());
-    this.map.on('zoomend', () => this.updateLabelVisibility());
+    this.map.on('zoomend', () => {
+      this.updateLabelVisibility();
+      this.updateForecastVisibility();
+    });
     this.map.on('moveend', () => this.drawGraticule());
   }
 
   render(typhoon: Typhoon, selectedIndex: number): void {
     this.closePopup();
     this.layerGroup.clearLayers();
+    this.forecastLayer.clearLayers();
+    this.forecastGroups = [];
     this.markers = [];
     this.yuntuanMarker = null;
     this.typhoonName = typhoon.name;
@@ -345,6 +357,68 @@ export class TyphoonMap {
     this.updateYuntuan(points.length ? points.length - 1 : -1);
 
     this.addPointLabels(lastPoint, points.length);
+
+    this.drawForecast(typhoon);
+  }
+
+  // 预报路径（参照参考站 _drawForecastPath）
+  private drawForecast(typhoon: Typhoon): void {
+    const sets = typhoon.forecast ?? [];
+    const lastTrack = typhoon.points[typhoon.points.length - 1];
+    for (const set of sets) {
+      const color = FORECAST_COLORS[set.sets] ?? '#FF4050';
+      const group = L.layerGroup();
+      const latlngs: L.LatLngExpression[] = [];
+      if (lastTrack) latlngs.push([lastTrack.lat, lastTrack.lng]);
+      for (const fp of set.points) latlngs.push([fp.lat, fp.lng]);
+      if (latlngs.length > 1) {
+        L.polyline(latlngs, {
+          color,
+          weight: 2,
+          opacity: 0.8,
+          dashArray: '10 8',
+          lineCap: 'square',
+          interactive: false,
+        }).addTo(group);
+      }
+      set.points.forEach((fp) => {
+        const level = intensityOf(fp.strong);
+        const marker = L.marker([fp.lat, fp.lng], {
+          icon: L.divIcon({
+            className: 'tf-marker',
+            html: `<span class="tf-dot" style="background:${level.color}"></span>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12],
+          }),
+        }).addTo(group);
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          this.openPopupAt(
+            L.latLng(fp.lat, fp.lng),
+            popupHtml(
+              this.typhoonName,
+              fp,
+              `[${set.sets}预报]&nbsp;${formatPointTitleTime(fp.time)}`,
+            ),
+          );
+        });
+      });
+      group.addTo(this.forecastLayer);
+      this.forecastGroups.push({
+        group,
+        minZoom: FORECAST_MIN_ZOOM[set.sets] ?? 5,
+      });
+    }
+    this.updateForecastVisibility();
+  }
+
+  private updateForecastVisibility(): void {
+    const zoom = this.map.getZoom();
+    for (const { group, minZoom } of this.forecastGroups) {
+      const has = this.forecastLayer.hasLayer(group);
+      if (zoom >= minZoom && !has) this.forecastLayer.addLayer(group);
+      else if (zoom < minZoom && has) this.forecastLayer.removeLayer(group);
+    }
   }
 
   // 放大后显示的文字：风圈名称 + 最新时间（参考站 minZoom 6）
@@ -582,18 +656,22 @@ export class TyphoonMap {
   private openPopup(index: number): void {
     const p = this.points[index];
     if (!p) return;
+    this.openPopupAt(L.latLng(p.lat, p.lng), popupHtml(this.typhoonName, p));
+  }
+
+  private openPopupAt(latlng: L.LatLng, html: string): void {
     this.closePopup();
 
     const el = document.createElement('div');
     el.className = 'typhoonPopup';
-    el.innerHTML = `<em></em>${popupHtml(this.typhoonName, p)}`;
+    el.innerHTML = `<em></em>${html}`;
     el.addEventListener('click', (e) => e.stopPropagation());
     el.querySelector('.typhoonPopupClose')?.addEventListener('click', () =>
       this.closePopup(),
     );
     this.map.getContainer().appendChild(el);
     this.popupEl = el;
-    this.popupLatLng = L.latLng(p.lat, p.lng);
+    this.popupLatLng = latlng;
     this.positionPopup();
 
     // 弹窗超出可视区域时自动平移地图，保证完整可见

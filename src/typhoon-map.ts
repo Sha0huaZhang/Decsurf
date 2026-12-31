@@ -105,6 +105,7 @@ export class TyphoonMap {
       zoom: 4,
       minZoom: 3,
       worldCopyJump: true,
+      doubleClickZoom: false,
     });
 
     // 底图瓦片取自参考站配置（高德地图）
@@ -120,7 +121,7 @@ export class TyphoonMap {
 
     this.layerGroup = L.layerGroup().addTo(this.map);
 
-    this.map.on('click', (e: L.LeafletMouseEvent) => {
+    this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       this.options.onMapClick?.(e.latlng);
     });
   }

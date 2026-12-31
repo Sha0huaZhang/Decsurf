@@ -1,6 +1,6 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { TrackPoint, Typhoon, WindQuad, WindRadius } from './types';
+import type { Landing, TrackPoint, Typhoon, WindQuad, WindRadius } from './types';
 import {
   INTENSITY_LEVELS,
   intensityOf,
@@ -65,6 +65,30 @@ const GRATICULE_INTERVALS: Record<number, number> = {
 
 function formatGridNum(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+}
+
+function escapeHtml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatLandTime(timeStr: string): string {
+  if (!timeStr) return '';
+  const d = new Date(timeStr);
+  if (Number.isNaN(d.getTime())) return timeStr;
+  const p = (n: number) => String(n).padStart(2, '0');
+  const base = `${d.getMonth() + 1}月${d.getDate()}日${p(d.getHours())}时`;
+  const min = d.getMinutes();
+  return min === 0 ? base : `${base}${min}分`;
+}
+
+function landingText(name: string, land: Landing): string {
+  return `台风“${name}”${formatLandTime(land.land_time)}前后在${
+    land.position || '（地点）'
+  }登陆`;
 }
 
 interface WarnLine {
@@ -359,6 +383,31 @@ export class TyphoonMap {
     this.addPointLabels(lastPoint, points.length);
 
     this.drawForecast(typhoon);
+    this.drawLandings(typhoon);
+  }
+
+  // 登陆小旗（旧版样式：flag.png + .landing 气泡）
+  private drawLandings(typhoon: Typhoon): void {
+    for (const land of typhoon.land ?? []) {
+      const info = escapeHtml(landingText(typhoon.name, land));
+      const html =
+        `<img src="/flag.png" class="landing-flag" style="width:26px;height:24px;margin-left:-13px;margin-top:-25px" />` +
+        `<div class="landing"><div>${info}</div><div class="landing-border"></div></div>`;
+      const marker = L.marker([land.lat, land.lng], {
+        icon: L.divIcon({
+          className: 'landing-marker',
+          html,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        }),
+        zIndexOffset: 500,
+      }).addTo(this.layerGroup);
+      const el = marker.getElement();
+      el?.querySelector('.landing-flag')?.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        el.querySelector('.landing')?.classList.toggle('is-hidden');
+      });
+    }
   }
 
   // 预报路径（参照参考站 _drawForecastPath）：只画最后一个轨迹点上的预报

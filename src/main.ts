@@ -1,5 +1,5 @@
 import './style.css';
-import type { ForecastSet, TrackPoint, Typhoon, WindRadius } from './types';
+import type { ForecastSet, Landing, TrackPoint, Typhoon, WindRadius } from './types';
 import {
   FORECAST_AGENCIES,
   INTENSITY_LEVELS,
@@ -88,11 +88,23 @@ function normalizeTyphoon(raw: unknown): Typhoon {
   if (legacyForecast.length && lastPoint && !(lastPoint.forecast?.length)) {
     lastPoint.forecast = legacyForecast;
   }
+  const land = Array.isArray(r.land)
+    ? r.land.map((l) => {
+        const ll = l as Partial<Landing>;
+        return {
+          land_time: typeof ll.land_time === 'string' ? ll.land_time : '',
+          position: typeof ll.position === 'string' ? ll.position : '',
+          lat: Math.max(-90, Math.min(90, Number(ll.lat) || 0)),
+          lng: Math.max(-180, Math.min(180, Number(ll.lng) || 0)),
+        };
+      })
+    : [];
   return newTyphoon({
     tfbh: normalizeTfbh(rawTfbh) ?? rawTfbh,
     name: typeof r.name === 'string' ? r.name : '',
     ename: typeof r.ename === 'string' ? r.ename : '',
     points,
+    land,
   });
 }
 
@@ -408,7 +420,73 @@ function refreshAll(): void {
   tmap.render(typhoon, selectedIndex);
   updateStatus();
   refreshForecastUI();
+  refreshLandingUI();
   saveCurrent();
+}
+
+function refreshLandingUI(): void {
+  const container = $<HTMLDivElement>('#landing-list');
+  const list = typhoon.land ?? [];
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-hint';
+    empty.textContent = '手动添加登陆点后，地图上会出现小旗。';
+    container.replaceChildren(empty);
+    return;
+  }
+  container.replaceChildren(
+    ...list.map((landing, index) => {
+      const row = document.createElement('div');
+      row.className = 'landing-row';
+      const mk = (
+        type: string,
+        field: keyof Landing,
+        value: string,
+        title: string,
+      ): HTMLInputElement => {
+        const inp = document.createElement('input');
+        inp.type = type;
+        inp.dataset.field = field;
+        inp.value = value;
+        inp.title = title;
+        if (type === 'number') inp.step = '0.001';
+        inp.addEventListener('input', () => {
+          const cur = typhoon.land[index];
+          if (!cur) return;
+          if (field === 'land_time' || field === 'position') {
+            (cur as unknown as Record<string, unknown>)[field] = inp.value;
+          } else {
+            const num = Number(inp.value);
+            if (!Number.isFinite(num)) return;
+            let v = round3(num);
+            if (field === 'lng') v = Math.max(-180, Math.min(180, v));
+            if (field === 'lat') v = Math.max(-90, Math.min(90, v));
+            (cur as unknown as Record<string, unknown>)[field] = v;
+          }
+          refreshMap();
+          saveCurrent();
+        });
+        return inp;
+      };
+      row.append(
+        mk('datetime-local', 'land_time', landing.land_time, '登陆时间'),
+        mk('text', 'position', landing.position, '登陆地点'),
+        mk('number', 'lng', String(landing.lng), '经度'),
+        mk('number', 'lat', String(landing.lat), '纬度'),
+      );
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn-del';
+      del.title = '删除该登陆点';
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        typhoon.land.splice(index, 1);
+        refreshAll();
+      });
+      row.append(del);
+      return row;
+    }),
+  );
 }
 
 // ---------- 台风列表 / 元信息 / 状态栏 ----------
@@ -499,6 +577,18 @@ $<HTMLDivElement>('#legend').innerHTML = INTENSITY_LEVELS.map(
 $<HTMLButtonElement>('#btn-add').addEventListener('click', () => {
   const c = tmap.map.getCenter();
   addPointAt(c.lat, c.lng);
+});
+
+$<HTMLButtonElement>('#btn-add-landing').addEventListener('click', () => {
+  const last = getLastPoint();
+  typhoon.land = typhoon.land ?? [];
+  typhoon.land.push({
+    land_time: last?.time ?? nowLocalInput(),
+    position: '',
+    lat: last?.lat ?? 20,
+    lng: last?.lng ?? 125,
+  });
+  refreshAll();
 });
 
 // ---------- 预报按钮 ----------
@@ -752,6 +842,7 @@ function previewFilteredTyphoon(): Typhoon {
   return {
     ...previewTyphoon,
     points: previewTyphoon.points.filter((p) => !p.time || p.time <= cutoff),
+    land: (previewTyphoon.land ?? []).filter((l) => !l.land_time || l.land_time <= cutoff),
   };
 }
 

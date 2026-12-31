@@ -1,6 +1,6 @@
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
-import type { ForecastSet, TrackPoint, Typhoon } from './types';
+import type { ForecastSet, Landing, TrackPoint, Typhoon } from './types';
 import { formatRadiusValue, newPoint, parseRadiusInput } from './typhoon-model';
 
 export interface TyphoonSummary {
@@ -84,6 +84,16 @@ CREATE TABLE IF NOT EXISTS points (
   FOREIGN KEY (typhoon_id) REFERENCES typhoons(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_points_typhoon ON points(typhoon_id, seq);
+CREATE TABLE IF NOT EXISTS landings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  typhoon_id INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  land_time TEXT NOT NULL DEFAULT '',
+  position TEXT NOT NULL DEFAULT '',
+  lat REAL NOT NULL,
+  lng REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_landings_typhoon ON landings(typhoon_id, seq);
 `;
 
 export class TyphoonDB {
@@ -217,6 +227,22 @@ export class TyphoonDB {
     }
     pstmt.free();
 
+    const lstmt = this.db.prepare(
+      'SELECT land_time, position, lat, lng FROM landings WHERE typhoon_id = ? ORDER BY seq',
+    );
+    lstmt.bind([id]);
+    const land: Landing[] = [];
+    while (lstmt.step()) {
+      const r = lstmt.getAsObject();
+      land.push({
+        land_time: String(r.land_time),
+        position: String(r.position),
+        lat: Number(r.lat),
+        lng: Number(r.lng),
+      });
+    }
+    lstmt.free();
+
     return {
       tfbh: String(row.tfbh),
       name: String(row.name),
@@ -224,6 +250,7 @@ export class TyphoonDB {
       begin_time: String(row.begin_time),
       end_time: String(row.end_time),
       points,
+      land,
     };
   }
 
@@ -237,6 +264,7 @@ export class TyphoonDB {
     const res = this.db.exec('SELECT last_insert_rowid() AS id');
     const id = Number(res[0].values[0][0]);
     this.savePoints(id, t.points);
+    this.saveLandings(id, t);
     return id;
   }
 
@@ -248,11 +276,24 @@ export class TyphoonDB {
       [t.tfbh, t.name, t.ename, t.begin_time, t.end_time, now, id],
     );
     this.savePoints(id, t.points);
+    this.saveLandings(id, t);
   }
 
   deleteTyphoon(id: number): void {
     this.db.run('DELETE FROM points WHERE typhoon_id = ?', [id]);
+    this.db.run('DELETE FROM landings WHERE typhoon_id = ?', [id]);
     this.db.run('DELETE FROM typhoons WHERE id = ?', [id]);
+  }
+
+  private saveLandings(id: number, t: Typhoon): void {
+    this.db.run('DELETE FROM landings WHERE typhoon_id = ?', [id]);
+    const stmt = this.db.prepare(
+      'INSERT INTO landings (typhoon_id, seq, land_time, position, lat, lng) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    (t.land ?? []).forEach((l, i) => {
+      stmt.run([id, i, l.land_time, l.position, l.lat, l.lng]);
+    });
+    stmt.free();
   }
 
   private savePoints(id: number, points: TrackPoint[]): void {

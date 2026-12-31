@@ -458,6 +458,140 @@ button.primary:hover {
   }
 }
 
+/* ---------- 登陆点编辑 ---------- */
+.landing-panel {
+  border-top: 1px solid var(--border);
+  padding: 6px 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 30%;
+}
+
+.landing-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.landing-head button {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+.landing-list {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.landing-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.landing-row input {
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.landing-row input[data-field='land_time'] {
+  flex: 0 0 150px;
+}
+
+.landing-row input[data-field='position'] {
+  flex: 1;
+}
+
+.landing-row input[data-field='lng'],
+.landing-row input[data-field='lat'] {
+  flex: 0 0 62px;
+}
+
+/* ---------- 登陆小旗（参照参考站旧版样式 flag.png + .landing） ---------- */
+.leaflet-marker-icon.landing-marker {
+  overflow: visible;
+  background: transparent;
+  border: none;
+}
+
+.landing-marker {
+  white-space: nowrap;
+  font: 12px/1.5 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  border: 0 !important;
+  background-color: transparent !important;
+}
+
+.landing-marker img {
+  margin-left: -6px;
+  margin-top: -24px;
+  position: absolute;
+  z-index: 1;
+  cursor: pointer;
+}
+
+.landing {
+  position: absolute;
+  font: 12px/1.5 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  color: #22a5d5;
+  border: solid 1px #22a5d5;
+  background-color: #f0f4f7;
+  padding: 6px;
+  margin-top: -166px;
+  border-radius: 5px;
+}
+
+.landing.is-hidden {
+  display: none;
+}
+
+.landing::after {
+  content: '';
+  width: 0;
+  height: 0;
+  position: absolute;
+  left: 28px;
+  bottom: -143px;
+  border-top: 156px solid #f0f4f7;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  transform: rotate(28deg);
+}
+
+.landing-border::before,
+.landing-border::after {
+  content: '';
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.landing-border::after {
+  left: 25px;
+  bottom: -145px;
+  border-top: 150px solid #22a5d5;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  transform: rotate(28deg);
+}
+
+.landing-border::before {
+  left: 28px;
+  bottom: -144px;
+  border-top: 156px solid #22a5d5;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  transform: rotate(28deg);
+}
+
 /* ---------- 点击弹窗（参照参考站 typhoonPopup） ---------- */
 .typhoonPopup {
   position: absolute;

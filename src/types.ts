@@ -29,6 +29,13 @@ export interface TrackPoint {
   forecast?: ForecastSet[]; // 该点的机构预报（只有最后一个轨迹点的预报会绘制）
 }
 
+export interface Landing {
+  land_time: string; // 登陆时间 YYYY-MM-DDTHH:MM
+  position: string;  // 登陆地点
+  lat: number;
+  lng: number;
+}
+
 export interface Typhoon {
   tfbh: string;      // 台风编号
   name: string;      // 中文名
@@ -36,4 +43,5 @@ export interface Typhoon {
   begin_time: string;
   end_time: string;
   points: TrackPoint[];
+  land: Landing[];
 }

@@ -32,8 +32,7 @@ const round3 = (n: number) => Math.round(n * 1000) / 1000;
 const NUM_FIELDS = ['lng', 'lat', 'pressure', 'speed', 'power'] as const;
 const RADIUS_FIELDS = ['radius7', 'radius10', 'radius12'] as const;
 
-function sanitizePoint(raw: Partial<TrackPoint>): TrackPoint {
-  const p = newPoint(raw);
+function clampPointFields(p: TrackPoint): TrackPoint {
   for (const f of NUM_FIELDS) p[f] = clampField(f, Number(p[f]));
   for (const f of RADIUS_FIELDS) {
     const rawVal = p[f] as unknown;
@@ -41,6 +40,26 @@ function sanitizePoint(raw: Partial<TrackPoint>): TrackPoint {
       typeof rawVal === 'string' ? parseRadiusInput(rawVal) : (rawVal as WindRadius);
     p[f] = clampRadiusValue(f, parsed ?? 0);
   }
+  return p;
+}
+
+function sanitizeForecastSets(raw: unknown): ForecastSet[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((f) => {
+      const fs = f as Partial<ForecastSet>;
+      const sets = typeof fs.sets === 'string' ? fs.sets : '';
+      const pts = Array.isArray(fs.points)
+        ? fs.points.map((p) => clampPointFields(newPoint(p as Partial<TrackPoint>)))
+        : [];
+      return { sets, points: pts };
+    })
+    .filter((f) => f.sets);
+}
+
+function sanitizePoint(raw: Partial<TrackPoint>): TrackPoint {
+  const p = clampPointFields(newPoint(raw));
+  p.forecast = sanitizeForecastSets((raw as { forecast?: unknown }).forecast);
   return p;
 }
 
@@ -63,24 +82,17 @@ function normalizeTyphoon(raw: unknown): Typhoon {
     ? r.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
     : [];
   const rawTfbh = typeof r.tfbh === 'string' ? r.tfbh : '';
-  const forecast = Array.isArray(r.forecast)
-    ? r.forecast
-        .map((f) => {
-          const fs = f as Partial<ForecastSet>;
-          const sets = typeof fs.sets === 'string' ? fs.sets : '';
-          const pts = Array.isArray(fs.points)
-            ? fs.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
-            : [];
-          return { sets, points: pts };
-        })
-        .filter((f) => f.sets)
-    : [];
+  // 兼容旧格式：顶层 forecast 迁移到最后一条轨迹点上
+  const legacyForecast = sanitizeForecastSets((r as { forecast?: unknown }).forecast);
+  const lastPoint = points[points.length - 1];
+  if (legacyForecast.length && lastPoint && !(lastPoint.forecast?.length)) {
+    lastPoint.forecast = legacyForecast;
+  }
   return newTyphoon({
     tfbh: normalizeTfbh(rawTfbh) ?? rawTfbh,
     name: typeof r.name === 'string' ? r.name : '',
     ename: typeof r.ename === 'string' ? r.ename : '',
     points,
-    forecast,
   });
 }
 
@@ -150,9 +162,14 @@ const table = new TableEditor($<HTMLTableSectionElement>('#track-tbody'), {
 });
 
 // ---------- 预报（机构预报路径） ----------
+function getLastPoint(): TrackPoint | undefined {
+  return typhoon.points[typhoon.points.length - 1];
+}
+
 function getActiveForecast(): ForecastSet | null {
-  if (!typhoon.forecast || !activeForecastSets) return null;
-  return typhoon.forecast.find((f) => f.sets === activeForecastSets) ?? null;
+  const last = getLastPoint();
+  if (!last || !activeForecastSets) return null;
+  return (last.forecast ?? []).find((f) => f.sets === activeForecastSets) ?? null;
 }
 
 function applyCellValue(field: PointField, value: PointValue, commit: boolean): PointValue | null {
@@ -204,13 +221,17 @@ function deleteForecastPoint(index: number): void {
 }
 
 function deleteForecastSet(sets: string): void {
-  typhoon.forecast = (typhoon.forecast ?? []).filter((f) => f.sets !== sets);
+  const last = getLastPoint();
+  if (last) {
+    last.forecast = (last.forecast ?? []).filter((f) => f.sets !== sets);
+  }
   if (activeForecastSets === sets) activeForecastSets = null;
   refreshAll();
 }
 
 function refreshForecastUI(): void {
-  const sets = typhoon.forecast ?? [];
+  const last = getLastPoint();
+  const sets = last?.forecast ?? [];
   if (activeForecastSets && !sets.some((s) => s.sets === activeForecastSets)) {
     activeForecastSets = null;
   }
@@ -250,8 +271,11 @@ function refreshForecastUI(): void {
   } else {
     $<HTMLTableSectionElement>('#forecast-tbody').replaceChildren();
   }
-  $<HTMLDivElement>('#forecast-empty').style.display =
-    active && active.points.length ? 'none' : 'block';
+  const emptyEl = $<HTMLDivElement>('#forecast-empty');
+  emptyEl.textContent = !last
+    ? '先添加轨迹点，预报会挂到最后一个轨迹点上。'
+    : '选择机构后点「＋ 添加预报」创建预报；点上方机构标签切换编辑。';
+  emptyEl.style.display = active && active.points.length ? 'none' : 'block';
 }
 
 // ---------- 交互逻辑 ----------
@@ -478,18 +502,22 @@ agencySelect.replaceChildren(
 $<HTMLButtonElement>('#btn-add-forecast').addEventListener('click', () => {
   const agency = agencySelect.value;
   if (!agency) return;
-  typhoon.forecast = typhoon.forecast ?? [];
-  if (typhoon.forecast.some((f) => f.sets === agency)) {
+  const last = getLastPoint();
+  if (!last) {
+    alert('请先添加轨迹点，预报将挂在最后一个轨迹点上');
+    return;
+  }
+  last.forecast = last.forecast ?? [];
+  if (last.forecast.some((f) => f.sets === agency)) {
     activeForecastSets = agency;
     refreshForecastUI();
     return;
   }
-  const base = typhoon.points[typhoon.points.length - 1] ?? newPoint({ time: nowLocalInput() });
   const pts: TrackPoint[] = [];
   for (let k = 1; k <= 3; k++) {
-    pts.push(newPoint({ ...base, time: addHours(base.time, 6 * k) }));
+    pts.push(newPoint({ ...last, forecast: [], time: addHours(last.time, 6 * k) }));
   }
-  typhoon.forecast.push({ sets: agency, points: pts });
+  last.forecast.push({ sets: agency, points: pts });
   activeForecastSets = agency;
   refreshAll();
 });
@@ -502,9 +530,9 @@ $<HTMLButtonElement>('#btn-add-forecast-point').addEventListener('click', () => 
   }
   const base =
     f.points[f.points.length - 1] ??
-    typhoon.points[typhoon.points.length - 1] ??
+    getLastPoint() ??
     newPoint({ time: nowLocalInput() });
-  f.points.push(newPoint({ ...base, time: addHours(base.time, 6) }));
+  f.points.push(newPoint({ ...base, forecast: [], time: addHours(base.time, 6) }));
   refreshAll();
 });
 

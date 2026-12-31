@@ -40,6 +40,7 @@ export function newPoint(overrides: Partial<TrackPoint> = {}): TrackPoint {
     radius7: 120,
     radius10: 0,
     radius12: 0,
+    forecast: [],
     ...overrides,
   };
 }
@@ -52,7 +53,6 @@ export function newTyphoon(overrides: Partial<Typhoon> = {}): Typhoon {
     begin_time: '',
     end_time: '',
     points: [],
-    forecast: [],
     ...overrides,
   };
 }
@@ -208,5 +208,4 @@ export const SAMPLE_TYPHOON: Typhoon = {
     newPoint({ time: '2026-07-20T20:00', lng: 118.5, lat: 23.8, strong: 'TY',  pressure: 970,  speed: 35, power: 12, radius7: 220, radius10: 80 }),
     newPoint({ time: '2026-07-21T08:00', lng: 117.0, lat: 25.0, strong: 'TS',  pressure: 995,  speed: 18, power: 8,  radius7: [120, 100, 80, 110], radius10: 0 }),
   ],
-  forecast: [],
 };

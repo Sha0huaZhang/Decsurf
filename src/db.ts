@@ -80,17 +80,10 @@ CREATE TABLE IF NOT EXISTS points (
   radius7 TEXT NOT NULL DEFAULT '0',
   radius10 TEXT NOT NULL DEFAULT '0',
   radius12 TEXT NOT NULL DEFAULT '0',
+  forecast_json TEXT NOT NULL DEFAULT '[]',
   FOREIGN KEY (typhoon_id) REFERENCES typhoons(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_points_typhoon ON points(typhoon_id, seq);
-CREATE TABLE IF NOT EXISTS forecast_sets (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  typhoon_id INTEGER NOT NULL,
-  sets TEXT NOT NULL,
-  seq INTEGER NOT NULL,
-  points_json TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_forecast_typhoon ON forecast_sets(typhoon_id, seq);
 `;
 
 export class TyphoonDB {
@@ -102,6 +95,57 @@ export class TyphoonDB {
     const bytes = await idbGet(IDB_KEY);
     this.db = bytes ? new this.SQL.Database(bytes) : new this.SQL.Database();
     this.db.exec(SCHEMA);
+    this.migrateSchema();
+  }
+
+  // 老库升级：points 增加 forecast_json 列；把旧的 forecast_sets 表数据迁到最后一条轨迹点
+  private migrateSchema(): void {
+    const cols = this.db.exec('PRAGMA table_info(points)');
+    const names = cols.length ? cols[0].values.map((v) => String(v[1])) : [];
+    if (!names.includes('forecast_json')) {
+      this.db.run("ALTER TABLE points ADD COLUMN forecast_json TEXT NOT NULL DEFAULT '[]'");
+    }
+
+    const hasOld = this.db.exec(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='forecast_sets'",
+    );
+    if (!hasOld.length || hasOld[0].values.length === 0) return;
+
+    const stmt = this.db.prepare(
+      'SELECT typhoon_id, sets, points_json FROM forecast_sets ORDER BY typhoon_id, seq',
+    );
+    const byTyphoon = new Map<number, ForecastSet[]>();
+    while (stmt.step()) {
+      const r = stmt.getAsObject();
+      const tid = Number(r.typhoon_id);
+      let pts: TrackPoint[] = [];
+      try {
+        const arr = JSON.parse(String(r.points_json));
+        if (Array.isArray(arr)) pts = arr.map((p) => newPoint(p as Partial<TrackPoint>));
+      } catch {
+        pts = [];
+      }
+      const arr = byTyphoon.get(tid) ?? [];
+      arr.push({ sets: String(r.sets), points: pts });
+      byTyphoon.set(tid, arr);
+    }
+    stmt.free();
+
+    for (const [tid, setsArr] of byTyphoon) {
+      const lastStmt = this.db.prepare(
+        'SELECT id FROM points WHERE typhoon_id = ? ORDER BY seq DESC LIMIT 1',
+      );
+      lastStmt.bind([tid]);
+      if (lastStmt.step()) {
+        const pid = Number(lastStmt.getAsObject().id);
+        this.db.run('UPDATE points SET forecast_json = ? WHERE id = ?', [
+          JSON.stringify(setsArr),
+          pid,
+        ]);
+      }
+      lastStmt.free();
+    }
+    this.db.run('DROP TABLE forecast_sets');
   }
 
   listTyphoons(): TyphoonSummary[] {
@@ -133,13 +177,28 @@ export class TyphoonDB {
     stmt.free();
 
     const pstmt = this.db.prepare(
-      'SELECT time, lng, lat, strong, pressure, speed, power, radius7, radius10, radius12 ' +
-        'FROM points WHERE typhoon_id = ? ORDER BY seq',
+      'SELECT time, lng, lat, strong, pressure, speed, power, radius7, radius10, radius12, ' +
+        'forecast_json FROM points WHERE typhoon_id = ? ORDER BY seq',
     );
     pstmt.bind([id]);
     const points: TrackPoint[] = [];
     while (pstmt.step()) {
       const r = pstmt.getAsObject();
+      let forecast: ForecastSet[] = [];
+      try {
+        const arr = JSON.parse(String(r.forecast_json));
+        if (Array.isArray(arr)) {
+          forecast = arr.map((f) => {
+            const fset = f as Partial<ForecastSet>;
+            const pts = Array.isArray(fset.points)
+              ? fset.points.map((p) => newPoint(p as Partial<TrackPoint>))
+              : [];
+            return { sets: String(fset.sets ?? ''), points: pts };
+          });
+        }
+      } catch {
+        forecast = [];
+      }
       points.push(
         newPoint({
           time: String(r.time),
@@ -152,30 +211,11 @@ export class TyphoonDB {
           radius7: parseRadiusInput(String(r.radius7)) ?? 0,
           radius10: parseRadiusInput(String(r.radius10)) ?? 0,
           radius12: parseRadiusInput(String(r.radius12)) ?? 0,
+          forecast,
         }),
       );
     }
     pstmt.free();
-
-    const fstmt = this.db.prepare(
-      'SELECT sets, points_json FROM forecast_sets WHERE typhoon_id = ? ORDER BY seq',
-    );
-    fstmt.bind([id]);
-    const forecast: ForecastSet[] = [];
-    while (fstmt.step()) {
-      const r = fstmt.getAsObject();
-      let pts: TrackPoint[] = [];
-      try {
-        const arr = JSON.parse(String(r.points_json));
-        if (Array.isArray(arr)) {
-          pts = arr.map((p) => newPoint(p as Partial<TrackPoint>));
-        }
-      } catch {
-        pts = [];
-      }
-      forecast.push({ sets: String(r.sets), points: pts });
-    }
-    fstmt.free();
 
     return {
       tfbh: String(row.tfbh),
@@ -184,7 +224,6 @@ export class TyphoonDB {
       begin_time: String(row.begin_time),
       end_time: String(row.end_time),
       points,
-      forecast,
     };
   }
 
@@ -198,7 +237,6 @@ export class TyphoonDB {
     const res = this.db.exec('SELECT last_insert_rowid() AS id');
     const id = Number(res[0].values[0][0]);
     this.savePoints(id, t.points);
-    this.saveForecastSets(id, t);
     return id;
   }
 
@@ -210,31 +248,18 @@ export class TyphoonDB {
       [t.tfbh, t.name, t.ename, t.begin_time, t.end_time, now, id],
     );
     this.savePoints(id, t.points);
-    this.saveForecastSets(id, t);
   }
 
   deleteTyphoon(id: number): void {
     this.db.run('DELETE FROM points WHERE typhoon_id = ?', [id]);
-    this.db.run('DELETE FROM forecast_sets WHERE typhoon_id = ?', [id]);
     this.db.run('DELETE FROM typhoons WHERE id = ?', [id]);
-  }
-
-  private saveForecastSets(id: number, t: Typhoon): void {
-    this.db.run('DELETE FROM forecast_sets WHERE typhoon_id = ?', [id]);
-    const stmt = this.db.prepare(
-      'INSERT INTO forecast_sets (typhoon_id, sets, seq, points_json) VALUES (?, ?, ?, ?)',
-    );
-    (t.forecast ?? []).forEach((f, i) => {
-      stmt.run([id, f.sets, i, JSON.stringify(f.points)]);
-    });
-    stmt.free();
   }
 
   private savePoints(id: number, points: TrackPoint[]): void {
     this.db.run('DELETE FROM points WHERE typhoon_id = ?', [id]);
     const stmt = this.db.prepare(
       'INSERT INTO points (typhoon_id, seq, time, lng, lat, strong, pressure, speed, power, ' +
-        'radius7, radius10, radius12) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'radius7, radius10, radius12, forecast_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     );
     points.forEach((p, i) => {
       stmt.run([
@@ -250,6 +275,7 @@ export class TyphoonDB {
         formatRadiusValue(p.radius7),
         formatRadiusValue(p.radius10),
         formatRadiusValue(p.radius12),
+        JSON.stringify(p.forecast ?? []),
       ]);
     });
     stmt.free();

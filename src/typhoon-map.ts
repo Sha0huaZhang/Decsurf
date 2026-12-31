@@ -361,10 +361,10 @@ export class TyphoonMap {
     this.drawForecast(typhoon);
   }
 
-  // 预报路径（参照参考站 _drawForecastPath）
+  // 预报路径（参照参考站 _drawForecastPath）：只画最后一个轨迹点上的预报
   private drawForecast(typhoon: Typhoon): void {
-    const sets = typhoon.forecast ?? [];
     const lastTrack = typhoon.points[typhoon.points.length - 1];
+    const sets = lastTrack?.forecast ?? [];
     for (const set of sets) {
       const color = FORECAST_COLORS[set.sets] ?? '#FF4050';
       const group = L.layerGroup();

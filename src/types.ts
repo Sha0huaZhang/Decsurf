@@ -10,6 +10,11 @@ export interface IntensityLevel {
   color: string;
 }
 
+export interface ForecastSet {
+  sets: string;      // 机构名，如 中国 / 日本 / 美国 / 韩国 / 欧洲 / 香港 / 台湾
+  points: TrackPoint[];
+}
+
 export interface TrackPoint {
   time: string;      // 本地时间字符串 YYYY-MM-DDTHH:MM
   lng: number;       // 经度：东经为正、西经为负（-180 ~ 180）
@@ -21,11 +26,7 @@ export interface TrackPoint {
   radius7: WindRadius;   // 7 级风圈半径 km（0 表示不画）；单值或 [东北,东南,西南,西北]
   radius10: WindRadius;  // 10 级风圈半径 km
   radius12: WindRadius;  // 12 级风圈半径 km
-}
-
-export interface ForecastSet {
-  sets: string;      // 机构名，如 中国 / 日本 / 美国 / 韩国 / 欧洲 / 香港 / 台湾
-  points: TrackPoint[];
+  forecast?: ForecastSet[]; // 该点的机构预报（只有最后一个轨迹点的预报会绘制）
 }
 
 export interface Typhoon {
@@ -35,5 +36,4 @@ export interface Typhoon {
   begin_time: string;
   end_time: string;
   points: TrackPoint[];
-  forecast: ForecastSet[];
 }

@@ -125,7 +125,7 @@ export function clampRadiusValue(
 
 // 弹窗展示用文本
 export function radiusToText(r: WindRadius): string {
-  return Array.isArray(r) ? r.join('/') : String(r);
+  return Array.isArray(r) ? r.join(',') : String(r);
 }
 
 /* ---------- 时间工具（本地时间字符串 YYYY-MM-DDTHH:MM） ---------- */

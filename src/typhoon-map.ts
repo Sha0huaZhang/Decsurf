@@ -689,9 +689,10 @@ export class TyphoonMap {
   private positionPopup(): void {
     if (!this.popupEl || !this.popupLatLng) return;
     const pt = this.map.latLngToContainerPoint(this.popupLatLng);
-    const size = this.map.getSize();
-    const left = Math.round(Math.max(4, Math.min(pt.x - 138, size.x - 281 - 4)));
-    const top = Math.round(pt.y + 38);
+    // 参照参考站 TyphoonInfoPopup：box 顶部 = 点 y + 20，箭头(top:-20) 尖端正好落在点上；
+    // 横向 left = 点 x - round(width/2) + offset.x = 点 x - 139，箭头中心对准点。
+    const left = Math.round(pt.x - 139);
+    const top = Math.round(pt.y + 20);
     this.popupEl.style.left = `${left}px`;
     this.popupEl.style.top = `${top}px`;
   }

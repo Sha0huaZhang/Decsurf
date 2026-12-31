@@ -1,0 +1,21 @@
+{
+  "files.eol": "\n",
+  "files.insertFinalNewline": true,
+  "files.trimTrailingWhitespace": false,
+  "editor.insertSpaces": true,
+  "editor.tabSize": 2,
+  "editor.formatOnSave": false,
+  "search.exclude": {
+    "dist": true,
+    "release": true,
+    "ios/www": true,
+    "ipa": true,
+    "share": true
+  },
+  "files.exclude": {
+    "ios/www": true
+  },
+  "files.associations": {
+    "*.cjs": "javascript"
+  }
+}

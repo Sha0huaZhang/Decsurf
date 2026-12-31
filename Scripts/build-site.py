@@ -115,8 +115,8 @@ main {{
 }}
 .btn {{
   display: inline-block;
-  background-color: #ffffff;
-  color: var(--accent);
+  background-color: var(--accent);
+  color: #ffffff;
   padding: 14px 32px;
   border-radius: 30px;
   text-decoration: none;
@@ -128,6 +128,15 @@ main {{
 .btn:hover {{
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}}
+.btn-ghost {{
+  background-color: transparent;
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+}}
+.btn-ghost:hover {{
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
 }}
 h1 {{
   font-size: 2.4rem;
@@ -224,7 +233,7 @@ html.lang-en .doc-zh {{
     </div>
   </div>
   <div class="hero-buttons">
-    <a href="https://github.com/Sha0huaZhang/Decsurf" class="btn">
+    <a href="https://github.com/Sha0huaZhang/Decsurf" class="btn btn-ghost">
       <span data-lang="en">View On GitHub</span>
       <span data-lang="zh">在 GitHub 上查看</span>
     </a>

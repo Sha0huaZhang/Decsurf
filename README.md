@@ -24,8 +24,12 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 You can also right-click and choose "Open Anyway" (older macOS), or in "Settings —— Privacy & Security" scroll to the bottom and choose "Open Anyway" (newer macOS)
 
-## Share
+## Features
 
-- [share1.png](./share/share1.png)
-- [share2.png](./share/share2.png)
-- [share3.png](./share/share3.png)
+### 1. Customize Your Own Typhoon, Do As You Please
+
+![Example Image 1](./share/share1.png)
+
+![Example Image 2](./share/share2.png)
+
+![Example Image 3](./share/share3.png)

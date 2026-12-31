@@ -31,8 +31,8 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 ### 1.自定义属于你的台风，随心所欲  
 
-[示例图片1](./share/share1.png)
-[示例图片2](./share/share2.png)
+![示例图片1](./share/share1.png)
 
+![示例图片2](./share/share2.png)
 
-- [share3.png](./share/share3.png)
+![示例图片3](./share/share3.png)

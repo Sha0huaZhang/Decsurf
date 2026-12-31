@@ -367,6 +367,26 @@ function deletePoint(index: number): void {
   refreshAll();
 }
 
+// 在选中的轨迹点上放一面登陆小旗（地点文字之后在「登陆」面板里补）
+function addLandingFromPoint(index: number): void {
+  const p = typhoon.points[index];
+  if (!p) return;
+  typhoon.land = typhoon.land ?? [];
+  const exists = typhoon.land.some(
+    (l) =>
+      l.land_time === p.time && Math.abs(l.lat - p.lat) < 1e-4 && Math.abs(l.lng - p.lng) < 1e-4,
+  );
+  if (exists) return;
+  typhoon.land.push({ land_time: p.time, position: '', lat: p.lat, lng: p.lng });
+  refreshAll();
+  const rows = document.querySelectorAll<HTMLDivElement>('#landing-list .landing-row');
+  const posInput = rows[rows.length - 1]?.querySelector<HTMLInputElement>(
+    'input[data-field="position"]',
+  );
+  posInput?.focus();
+  posInput?.scrollIntoView({ block: 'nearest' });
+}
+
 // 右键选中点后，按 Delete/Backspace 删除（在输入框内编辑时不触发）
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -374,18 +394,26 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (previewMode) return;
-  if (e.key !== 'Backspace' && e.key !== 'Delete') return;
-  if (selectedIndex < 0) return;
   const el = document.activeElement as HTMLElement | null;
-  if (
-    el &&
+  const typing =
+    !!el &&
     (el.tagName === 'INPUT' ||
       el.tagName === 'TEXTAREA' ||
       el.tagName === 'SELECT' ||
-      el.isContentEditable)
-  ) {
+      el.isContentEditable);
+
+  // ⌥F：给选中的轨迹点添加登陆小旗（macOS 上 Option+F 的 e.key 是 ƒ，所以用 e.code 判断）
+  if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF') {
+    if (typing || selectedIndex < 0 || !typhoon.points[selectedIndex]) return;
+    e.preventDefault();
+    hidePointMenu();
+    addLandingFromPoint(selectedIndex);
     return;
   }
+
+  if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+  if (typing) return;
+  if (selectedIndex < 0) return;
   if (!typhoon.points[selectedIndex]) return;
   e.preventDefault();
   deletePoint(selectedIndex);
@@ -415,10 +443,12 @@ function hidePointMenu(): void {
 pointMenu.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('[data-action]');
   if (!btn) return;
-  if (btn.getAttribute('data-action') === 'delete' && menuIndex >= 0) {
-    deletePoint(menuIndex);
-  }
+  const action = btn.getAttribute('data-action');
+  const index = menuIndex;
   hidePointMenu();
+  if (index < 0) return;
+  if (action === 'delete') deletePoint(index);
+  else if (action === 'landing') addLandingFromPoint(index);
 });
 
 document.addEventListener('mousedown', (e) => {

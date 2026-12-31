@@ -764,17 +764,32 @@ button.primary:hover {
   word-break: break-all;
 }
 
-/* ---------- 轨迹点右键菜单 ---------- */
+/* ---------- 轨迹点右键菜单（macOS 风格：毛玻璃 + 圆角 + 右侧快捷键） ---------- */
 .point-menu {
   position: fixed;
   z-index: 2000;
-  min-width: 180px;
-  padding: 4px;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
+  min-width: 196px;
+  padding: 5px;
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.08);
   font-size: 13px;
+  user-select: none;
+  animation: point-menu-in 110ms ease-out;
+}
+
+@keyframes point-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .point-menu[hidden] {
@@ -786,33 +801,42 @@ button.primary:hover {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  gap: 12px;
+  gap: 18px;
   border: none;
   background: transparent;
-  padding: 6px 8px;
+  padding: 7px 10px;
   border-radius: 6px;
-  color: #dc2626;
+  color: var(--text);
   text-align: left;
+  line-height: 1.2;
 }
 
-.point-menu button:hover {
-  background: #fee2e2;
+.point-menu button:hover,
+.point-menu button:focus-visible {
+  background: rgba(37, 99, 235, 0.1);
+  outline: none;
+}
+
+.point-menu button[data-action='delete'] {
+  color: #dc2626;
+}
+
+.point-menu button[data-action='delete']:hover,
+.point-menu button[data-action='delete']:focus-visible {
+  background: rgba(220, 38, 38, 0.1);
 }
 
 .point-menu kbd {
   font: inherit;
-  font-size: 11px;
-  padding: 1px 5px;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
-  background: #f8fafc;
-  color: #64748b;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
 }
 
-.point-menu-hint {
-  padding: 4px 8px 2px;
-  font-size: 11px;
-  color: var(--muted);
+.point-menu-sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: rgba(15, 23, 42, 0.08);
 }
 
 /* ---------- 预览模式 ---------- */

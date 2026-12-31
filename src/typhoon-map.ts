@@ -29,12 +29,23 @@ export class TyphoonMap {
 
   constructor(container: HTMLElement, options: TyphoonMapOptions = {}) {
     this.options = options;
-    this.map = L.map(container, { center: [22, 125], zoom: 5, minZoom: 3, worldCopyJump: true });
+    this.map = L.map(container, {
+      center: [24.46325, 120.89355],
+      zoom: 4,
+      minZoom: 3,
+      worldCopyJump: true,
+    });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '© OpenStreetMap contributors',
-    }).addTo(this.map);
+    // 底图瓦片取自参考站配置（高德地图）
+    L.tileLayer(
+      'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
+      {
+        subdomains: ['1', '2', '3', '4'],
+        maxZoom: 18,
+        minZoom: 3,
+        attribution: '© 高德地图',
+      },
+    ).addTo(this.map);
 
     this.layerGroup = L.layerGroup().addTo(this.map);
 

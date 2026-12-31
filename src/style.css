@@ -132,8 +132,8 @@ button.primary:hover {
 }
 
 .panel {
-  width: 46%;
-  min-width: 380px;
+  width: 48%;
+  min-width: 280px;
   max-width: 640px;
   display: flex;
   flex-direction: column;
@@ -546,7 +546,8 @@ button.primary:hover {
   color: var(--muted);
 }
 
-@media (max-width: 860px) {
+/* 手机竖屏：编辑在上、地图在下（桌面默认左右分栏） */
+@media (max-width: 520px) {
   .workspace {
     flex-direction: column;
   }

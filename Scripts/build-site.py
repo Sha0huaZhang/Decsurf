@@ -145,7 +145,7 @@ img { max-width: 100%; }
   padding: 0 22px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 44px;
+  gap: 28px;
   align-items: start;
 }
 .hero__head { text-align: center; }
@@ -155,7 +155,7 @@ img { max-width: 100%; }
   align-items: center;
   justify-content: center;
   gap: clamp(16px, 2.4vw, 34px);
-  margin-bottom: 34px;
+  margin-bottom: 12px;
 }
 .hero__logo {
   width: clamp(76px, 9vw, 130px);

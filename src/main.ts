@@ -441,6 +441,7 @@ function addPointAt(lat: number, lng: number): void {
       power: last?.power ?? 8,
       radius7: last?.radius7 ?? 120,
       radius10: last?.radius10 ?? 0,
+      radius12: last?.radius12 ?? 0,
     }),
   );
   selectedIndex = typhoon.points.length - 1;

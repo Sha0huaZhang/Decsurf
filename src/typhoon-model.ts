@@ -227,9 +227,15 @@ export function formatTimeInput(timeStr: string): string {
 // 解析手工输入的时间：支持 2026-01-01 08:00 / 2026/1/1 8:00 / 2026-01-01T08:00:00
 export function parseTimeInput(input: string): string | null {
   const s = input.trim().replace(/[年月]/g, '-').replace(/日/g, ' ').replace(/[时分]/g, ':');
-  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[T ]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(s);
+  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ]+(\d{1,2})(?::(\d{1,2}))?(?::\d{1,2})?)?$/.exec(s);
   if (!m) return null;
-  const [y, mo, d, h, mi] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])];
+  const [y, mo, d, h, mi] = [
+    Number(m[1]),
+    Number(m[2]),
+    Number(m[3]),
+    m[4] ? Number(m[4]) : 0,
+    m[5] ? Number(m[5]) : 0,
+  ];
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
   const probe = new Date(y, mo - 1, d, h, mi);
   if (probe.getMonth() !== mo - 1 || probe.getDate() !== d) return null;

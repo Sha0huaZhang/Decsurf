@@ -247,8 +247,13 @@ img { max-width: 100%; }
 .block h3:first-child { margin-top: 0; }
 .block p, .block li { margin: 14px 0; font-size: clamp(1.02rem, 1.05vw, 1.14rem); line-height: 1.72; color: var(--ink); }
 .block strong { color: #fff; font-weight: 650; }
-.block a { color: var(--accent-2); text-decoration: none; }
-.block a:hover { text-decoration: underline; }
+.block a {
+  color: var(--accent-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(143, 194, 255, 0.5);
+}
+.block a:hover { text-decoration-color: var(--accent-2); }
 .block ul, .block ol { padding-left: 1.35em; }
 .block img {
   display: block;

@@ -168,7 +168,7 @@ img { max-width: 100%; }
 .hero {
   position: relative;
   overflow: hidden;
-  padding: clamp(36px, 5.4vw, 76px) 0 clamp(96px, 11vw, 150px);
+  padding: clamp(40px, 6vw, 92px) 0 clamp(96px, 11vw, 150px);
 }
 .hero__glow {
   position: absolute;
@@ -189,15 +189,12 @@ img { max-width: 100%; }
   margin: 0 auto;
   padding: 0 22px;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  grid-template-areas:
-    "head term"
-    "meta term";
-  gap: 26px 42px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
   align-items: start;
 }
-.hero__head { grid-area: head; text-align: left; }
-.hero__meta { grid-area: meta; display: flex; flex-direction: column; gap: 18px; text-align: left; }
+.hero__head { grid-column: 1; text-align: left; }
+.hero__meta { grid-column: 1; display: flex; flex-direction: column; gap: 18px; text-align: left; }
 .hero__brand {
   display: flex;
   align-items: center;
@@ -280,30 +277,6 @@ img { max-width: 100%; }
 .version-block > div { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .version-block .v-line:first-child { color: #fff; font-weight: 600; }
 
-.term {
-  grid-area: term;
-  align-self: center;
-  position: relative;
-  background: linear-gradient(180deg, #0d1e3c, #081428);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  padding: 14px 16px 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-}
-.term__bar { display: flex; gap: 8px; padding: 2px 4px 14px; }
-.term__bar span { width: 11px; height: 11px; border-radius: 50%; background: #263a5e; }
-.term__bar span:nth-child(1) { background: #ff5f57; }
-.term__bar span:nth-child(2) { background: #febc2e; }
-.term__bar span:nth-child(3) { background: #28c840; }
-.term .code-container { margin: 0; }
-.term pre {
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 4px;
-  font-size: 1rem;
-}
-.term .code-container.has-copy-btn pre { padding-right: 48px; }
 .hero__waves {
   position: absolute;
   left: 0;
@@ -524,12 +497,15 @@ html.lang-zh [data-lang="en"],
 html.lang-en [data-lang="zh"] { display: none; }
 html.lang-zh .doc-en,
 html.lang-en .doc-zh { display: none; }
-@media (max-width: 900px) {
+@media (min-width: 1080px) {
   .hero__inner {
-    grid-template-columns: 1fr;
-    grid-template-areas: "head" "meta" "term";
-    gap: 24px;
+    grid-template-columns: minmax(0, 840px) 210px;
+    justify-content: center;
+    gap: 28px;
   }
+}
+@media (max-width: 900px) {
+  .hero__inner { gap: 24px; }
   .hero__head, .hero__meta { text-align: center; }
   .hero__meta { align-items: center; }
   .hero__brand { justify-content: center; }
@@ -539,9 +515,6 @@ html.lang-en .doc-zh { display: none; }
 @media (max-width: 690.98px) {
   .hero { padding-top: 34px; }
   .page, .topbar__in, .hero__inner { padding-left: 18px; padding-right: 18px; }
-  .term { padding: 10px 12px 12px; border-radius: 14px; }
-  .term__bar { padding: 0 2px 10px; }
-  .term pre { font-size: 0.78rem; line-height: 1.6; }
 }
 </style>
 </head>
@@ -575,18 +548,6 @@ html.lang-en .doc-zh { display: none; }
         </div>
         <p class="tagline" data-lang="en">Typhoon track simulator</p>
         <p class="tagline" data-lang="zh">台风路径模拟器</p>
-      </div>
-
-      <div class="term">
-        <div class="term__bar" aria-hidden="true"><span></span><span></span><span></span></div>
-        <div class="code-container has-copy-btn">
-          <button class="copy-btn" type="button" aria-label="Copy">
-            <span class="copy-icon"><span class="square-back"></span><span class="square-front"></span></span>
-          </button>
-          <pre><span class="code-dollar">$</span> brew tap sha0huazhang/decsurf
-<span class="code-dollar">$</span> brew trust sha0huazhang/decsurf
-<span class="code-dollar">$</span> brew install --cask decsurf</pre>
-        </div>
       </div>
 
       <div class="hero__meta">

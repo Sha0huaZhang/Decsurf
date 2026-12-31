@@ -26,6 +26,6 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 ## Share
 
-- [share1.tif](./share/share1.tif)
+- [share1.png](./share/share1.png)
 - [share2.png](./share/share2.png)
 - [share3.png](./share/share3.png)

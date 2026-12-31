@@ -26,6 +26,6 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 ## 分享
 
-- [share1.tif](./share/share1.tif)
+- [share1.png](./share/share1.png)
 - [share2.png](./share/share2.png)
 - [share3.png](./share/share3.png)

@@ -97,6 +97,9 @@ export class TyphoonMap {
   private markers: L.Marker[] = [];
   private points: TrackPoint[] = [];
   private yuntuanMarker: L.Marker | null = null;
+  private typhoonName = '';
+  private popupEl: HTMLDivElement | null = null;
+  private popupLatLng: L.LatLng | null = null;
   private options: TyphoonMapOptions;
 
   constructor(container: HTMLElement, options: TyphoonMapOptions = {}) {
@@ -129,6 +132,8 @@ export class TyphoonMap {
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       this.options.onMapClick?.(e.latlng);
     });
+    this.map.on('click', () => this.closePopup());
+    this.map.on('move', () => this.positionPopup());
   }
 
   // 触控板/触屏：双指滑动平移；捏合（ctrl+wheel）缩放
@@ -149,9 +154,11 @@ export class TyphoonMap {
   }
 
   render(typhoon: Typhoon, selectedIndex: number): void {
+    this.closePopup();
     this.layerGroup.clearLayers();
     this.markers = [];
     this.yuntuanMarker = null;
+    this.typhoonName = typhoon.name;
 
     const points = typhoon.points;
     this.points = points;
@@ -181,26 +188,17 @@ export class TyphoonMap {
         }),
         zIndexOffset: i === selectedIndex ? 1000 : 0,
       })
-        .addTo(this.layerGroup)
-        .bindPopup(popupHtml(typhoon.name, p), {
-          className: 'typhoonPopup',
-          closeButton: false,
-          offset: L.point(0, -4),
-          autoPan: true,
-        });
+        .addTo(this.layerGroup);
 
-      marker.on('click', () => this.options.onPointSelect?.(i));
+      marker.on('click', () => {
+        this.options.onPointSelect?.(i);
+        this.openPopup(i);
+      });
       marker.on('contextmenu', (e) => {
         L.DomEvent.preventDefault(e.originalEvent);
         this.options.onPointSelect?.(i);
         const oe = e.originalEvent as MouseEvent;
         this.options.onPointContextMenu?.(i, oe.clientX, oe.clientY);
-      });
-      marker.on('popupopen', (ev) => {
-        const el = (ev as L.PopupEvent).popup.getElement();
-        el?.querySelector('.typhoonPopupClose')?.addEventListener('click', () => {
-          this.map.closePopup();
-        });
       });
       marker.on('dragend', () => {
         const ll = marker.getLatLng();
@@ -294,7 +292,7 @@ export class TyphoonMap {
       .addTo(this.layerGroup)
       .on('click', () => {
         this.options.onPointSelect?.(index);
-        this.markers[index]?.openPopup();
+        this.openPopup(index);
       })
       .on('contextmenu', (e) => {
         L.DomEvent.preventDefault(e.originalEvent);
@@ -307,5 +305,41 @@ export class TyphoonMap {
 
   setView(latlng: L.LatLngExpression, zoom?: number): void {
     this.map.setView(latlng, zoom ?? this.map.getZoom());
+  }
+
+  // ---------- 点击弹窗（自绘，参照参考站 typhoonPopup） ----------
+  private openPopup(index: number): void {
+    const p = this.points[index];
+    if (!p) return;
+    this.closePopup();
+
+    const el = document.createElement('div');
+    el.className = 'typhoonPopup';
+    el.innerHTML = `<em></em>${popupHtml(this.typhoonName, p)}`;
+    el.addEventListener('click', (e) => e.stopPropagation());
+    el.querySelector('.typhoonPopupClose')?.addEventListener('click', () =>
+      this.closePopup(),
+    );
+    this.map.getContainer().appendChild(el);
+    this.popupEl = el;
+    this.popupLatLng = L.latLng(p.lat, p.lng);
+    this.positionPopup();
+  }
+
+  private positionPopup(): void {
+    if (!this.popupEl || !this.popupLatLng) return;
+    const pt = this.map.latLngToContainerPoint(this.popupLatLng);
+    const size = this.map.getSize();
+    const left = Math.round(Math.max(4, Math.min(pt.x - 138, size.x - 281 - 4)));
+    const top = Math.round(pt.y + 38);
+    this.popupEl.style.left = `${left}px`;
+    this.popupEl.style.top = `${top}px`;
+  }
+
+  private closePopup(): void {
+    if (!this.popupEl) return;
+    this.popupEl.remove();
+    this.popupEl = null;
+    this.popupLatLng = null;
   }
 }

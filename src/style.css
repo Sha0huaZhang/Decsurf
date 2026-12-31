@@ -311,26 +311,31 @@ button.primary:hover {
 
 /* ---------- 点击弹窗（参照参考站 typhoonPopup） ---------- */
 .typhoonPopup {
-  opacity: 0.92;
-}
-
-.typhoonPopup .leaflet-popup-content-wrapper {
+  position: absolute;
+  z-index: 1000;
+  width: 281px;
   background: #fff;
   border-radius: 5px;
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
-  padding: 0;
-  overflow: hidden;
   letter-spacing: 1px;
+  font-size: 14px;
+  opacity: 0.92;
+  cursor: default;
 }
 
-.typhoonPopup .leaflet-popup-content {
-  margin: 0;
-  width: 281px !important;
-}
-
-.typhoonPopup .leaflet-popup-tip {
-  background: #fff;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+/* 顶部蓝色三角箭头：取参考站精灵图右端 */
+.typhoonPopup em {
+  position: absolute;
+  top: -20px;
+  left: 124px;
+  width: 28px;
+  height: 20px;
+  background-image: url('/typhoonstatic.png');
+  background-repeat: no-repeat;
+  background-position: -210px -6px;
+  font-size: 0;
+  line-height: 0;
+  opacity: 0.92;
 }
 
 .typhoonPopupContont {

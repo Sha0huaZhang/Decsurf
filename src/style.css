@@ -1081,10 +1081,10 @@ body.preview-mode .workspace {
   background: #f0f9ff;
 }
 
-/* 手机竖屏：编辑在上、地图在下（桌面默认左右分栏） */
+/* 手机竖屏：地图在上、编辑在下（桌面默认左右分栏，DOM 里面板在前，所以这里倒过来） */
 @media (max-width: 520px) {
   .workspace {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
   .panel {
     width: 100%;
@@ -1092,7 +1092,7 @@ body.preview-mode .workspace {
     min-width: 0;
     flex: 0 0 46%;
     border-left: none;
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
   }
   .map-pane {
     flex: 1;

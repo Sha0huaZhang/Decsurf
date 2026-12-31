@@ -16,7 +16,7 @@ brew install --cask decsurf
 
 上面的命令会添加Tap、信任Tap、安装Cask。粘贴到终端执行即可。 
 
-**macOS 第一次安装可能会被GateKeeper拦住，执行下列命令：
+**macOS 第一次安装可能会被GateKeeper拦住，执行下列命令：**
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Decsurf.app"

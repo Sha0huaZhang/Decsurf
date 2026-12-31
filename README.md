@@ -16,7 +16,7 @@ brew install --cask decsurf
 
 The commands above will add the Tap, trust the Tap and install the Cask. Paste them into a terminal and run.
 
-**macOS the first install may be blocked by GateKeeper, run the command below:
+**macOS the first install may be blocked by GateKeeper, run the command below:**
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Decsurf.app"

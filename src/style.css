@@ -128,6 +128,7 @@ button.primary:hover {
 .workspace {
   flex: 1;
   display: flex;
+  flex-direction: row-reverse; /* 地图在左、编辑面板在右 */
   min-height: 0;
 }
 
@@ -138,7 +139,7 @@ button.primary:hover {
   display: flex;
   flex-direction: column;
   background: var(--panel);
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
   min-height: 0;
 }
 
@@ -556,7 +557,7 @@ button.primary:hover {
     max-width: none;
     min-width: 0;
     flex: 0 0 46%;
-    border-right: none;
+    border-left: none;
     border-bottom: 1px solid var(--border);
   }
   .map-pane {

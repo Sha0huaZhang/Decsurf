@@ -170,6 +170,25 @@ function deletePoint(index: number): void {
   refreshAll();
 }
 
+// 右键选中点后，按 Delete/Backspace 删除（在输入框内编辑时不触发）
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Backspace' && e.key !== 'Delete') return;
+  if (selectedIndex < 0) return;
+  const el = document.activeElement as HTMLElement | null;
+  if (
+    el &&
+    (el.tagName === 'INPUT' ||
+      el.tagName === 'TEXTAREA' ||
+      el.tagName === 'SELECT' ||
+      el.isContentEditable)
+  ) {
+    return;
+  }
+  if (!typhoon.points[selectedIndex]) return;
+  e.preventDefault();
+  deletePoint(selectedIndex);
+});
+
 function refreshMap(): void {
   tmap.render(typhoon, selectedIndex);
 }

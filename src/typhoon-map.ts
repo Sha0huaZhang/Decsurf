@@ -168,6 +168,10 @@ export class TyphoonMap {
         });
 
       marker.on('click', () => this.options.onPointSelect?.(i));
+      marker.on('contextmenu', (e) => {
+        L.DomEvent.preventDefault(e.originalEvent);
+        this.options.onPointSelect?.(i);
+      });
       marker.on('popupopen', (ev) => {
         const el = (ev as L.PopupEvent).popup.getElement();
         el?.querySelector('.typhoonPopupClose')?.addEventListener('click', () => {
@@ -266,6 +270,10 @@ export class TyphoonMap {
       .on('click', () => {
         this.options.onPointSelect?.(index);
         this.markers[index]?.openPopup();
+      })
+      .on('contextmenu', (e) => {
+        L.DomEvent.preventDefault(e.originalEvent);
+        this.options.onPointSelect?.(index);
       });
     this.yuntuanMarker = marker;
   }

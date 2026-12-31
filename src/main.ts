@@ -125,6 +125,26 @@ let previewTyphoonId = -1;
 let previewDate = '';
 let previewYear = '';
 
+// ---------- 撤销 / 重做（⌘Z / ⇧⌘Z） ----------
+const UNDO_LIMIT = 100;
+type UndoEntry =
+  | { type: 'edit'; id: number; snapshot: string }
+  | { type: 'delete-typhoon'; data: Typhoon };
+const undoStack: UndoEntry[] = [];
+const redoStack: UndoEntry[] = [];
+let lastSnapshot = '';
+let lastUndoAt = 0;
+let restoring = false;
+
+const snapshotOf = (t: Typhoon): string => JSON.stringify(t);
+
+function resetUndo(): void {
+  undoStack.length = 0;
+  redoStack.length = 0;
+  lastSnapshot = snapshotOf(typhoon);
+  lastUndoAt = 0;
+}
+
 let flushTimer: number | null = null;
 function scheduleFlush(): void {
   if (flushTimer !== null) window.clearTimeout(flushTimer);
@@ -137,6 +157,17 @@ function scheduleFlush(): void {
 function saveCurrent(): void {
   if (!db || currentId < 0) return;
   deriveTimes(typhoon);
+  const snap = snapshotOf(typhoon);
+  // 连续快速改动（打字、连续微调）合并为一步撤销
+  if (!restoring && snap !== lastSnapshot) {
+    if (Date.now() - lastUndoAt >= 600) {
+      undoStack.push({ type: 'edit', id: currentId, snapshot: lastSnapshot });
+      if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+      redoStack.length = 0;
+    }
+    lastSnapshot = snap;
+    lastUndoAt = Date.now();
+  }
   const norm = normalizeTfbh(typhoon.tfbh);
   const toSave: Typhoon = norm && norm !== typhoon.tfbh ? { ...typhoon, tfbh: norm } : typhoon;
   db.saveTyphoon(currentId, toSave);
@@ -387,6 +418,43 @@ function addLandingFromPoint(index: number): void {
   posInput?.scrollIntoView({ block: 'nearest' });
 }
 
+function restoreSnapshot(snap: string): void {
+  typhoon = normalizeTyphoon(JSON.parse(snap));
+  if (selectedIndex >= typhoon.points.length) selectedIndex = typhoon.points.length - 1;
+  activeForecastSets = null;
+  restoring = true;
+  syncMetaInputs();
+  refreshAll();
+  restoring = false;
+  lastSnapshot = snapshotOf(typhoon);
+  lastUndoAt = 0;
+  refreshTyphoonSelect();
+}
+
+function undo(): void {
+  if (previewMode) return;
+  const entry = undoStack.pop();
+  if (!entry) return;
+  if (entry.type === 'edit') {
+    redoStack.push({ type: 'edit', id: currentId, snapshot: lastSnapshot });
+    restoreSnapshot(entry.snapshot);
+    return;
+  }
+  if (!db) return;
+  const restoredId = db.createTyphoon(entry.data);
+  void db.flush();
+  refreshTyphoonSelect();
+  loadTyphoon(restoredId);
+}
+
+function redo(): void {
+  if (previewMode) return;
+  const entry = redoStack.pop();
+  if (!entry || entry.type !== 'edit') return;
+  undoStack.push({ type: 'edit', id: currentId, snapshot: lastSnapshot });
+  restoreSnapshot(entry.snapshot);
+}
+
 // 右键选中点后，按 Delete/Backspace 删除（在输入框内编辑时不触发）
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -394,6 +462,15 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (previewMode) return;
+
+  // ⌘Z / ⇧⌘Z：撤销 / 重做
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && e.code === 'KeyZ') {
+    e.preventDefault();
+    if (e.shiftKey) redo();
+    else undo();
+    return;
+  }
+
   const el = document.activeElement as HTMLElement | null;
   const typing =
     !!el &&
@@ -573,6 +650,7 @@ function loadTyphoon(id: number): void {
   } catch {
     /* ignore */
   }
+  resetUndo();
 }
 
 function syncMetaInputs(): void {
@@ -717,6 +795,7 @@ $<HTMLButtonElement>('#btn-delete-typhoon').addEventListener('click', () => {
   if (!db || currentId < 0) return;
   const label = `${typhoon.tfbh || '（未编号）'} ${typhoon.name || ''}`.trim();
   if (!confirm(`确定删除台风 ${label}？`)) return;
+  const deleted = JSON.parse(snapshotOf(typhoon)) as Typhoon;
   db.deleteTyphoon(currentId);
   void db.flush();
   const list = db.listTyphoons();
@@ -729,6 +808,8 @@ $<HTMLButtonElement>('#btn-delete-typhoon').addEventListener('click', () => {
     refreshTyphoonSelect();
     loadTyphoon(list[0].id);
   }
+  // 允许 ⌘Z 把刚删掉的台风找回来
+  undoStack.push({ type: 'delete-typhoon', data: deleted });
 });
 
 $<HTMLButtonElement>('#btn-sample').addEventListener('click', () => {

@@ -13,6 +13,18 @@ Sha0huaZhang 的写作与发布习惯，改东西之前先读这份。
 - `**…**` 加粗要成对，别留半个。
 - 不要主动去写 README 的内容（会破坏用户的灵感），只有用户明确要求时才动。
 
+## 截图（share/）
+
+- 截图放 `share/shareN.png`，N 从 1 递增（`share1.png`、`share2.png`…），一律 PNG、2560×1512；
+  原来是 TIFF 的先转成 PNG，GitHub 不会内嵌渲染 `.tif`。
+- README 里**直接内嵌展示**（`![…]`），不要写成链接。
+- 图片地址按语言分两套（用户明确要求）：
+  - `README-zh.md`（面向大陆用户，`raw.githubusercontent.com` 不通）用 jsDelivr 绝对地址：
+    `![示例图片1](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share1.png)`
+  - `README.md`（面向国外用户）用相对路径：
+    `![Example Image 1](./share/share1.png)`
+- 每张图独占一段（图片之间空一行），否则会挤在同一行。
+
 ## 提交与推送
 
 - 提交信息用英文祈使句，末尾带 trailer：
@@ -21,8 +33,11 @@ Sha0huaZhang 的写作与发布习惯，改东西之前先读这份。
   Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
   ```
 
-- 本机直连 github.com 不通：推送用 `git push-proxy origin main`，拉取用 `git pull-proxy`。
-- 推送前先 `git pull-proxy --rebase origin main`——用户可能同时在 GitHub 网页上改文件。
+- 网络会时好时坏，两个口子都备着：
+  - 直连：`git -c http.proxy= push origin main` / `git pull --rebase origin main`
+  - 代理：`git push-proxy origin main` / `git pull-proxy --rebase origin main`（走 `~/.gitconfig` 里的 `proxy = http://…`；
+    这个代理经常连不上，直连不通时再试它，反之亦然）
+- 推送前先拉一次（`--rebase`）——用户可能同时在 GitHub 网页上改文件；被拒了就 pull 完再推。
 
 ## 版本与发布
 

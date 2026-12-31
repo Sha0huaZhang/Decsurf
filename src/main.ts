@@ -22,6 +22,16 @@ const $ = <T extends HTMLElement>(sel: string): T => {
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
+// 东经为正/西经为负，规范到 [-180,180]；北纬为正/南纬为负，规范到 [-90,90]
+function normalizeLng(lng: number): number {
+  let x = ((((lng + 180) % 360) + 360) % 360) - 180;
+  if (x === -180 && lng > 0) x = 180;
+  return round3(x);
+}
+function normalizeLat(lat: number): number {
+  return round3(Math.max(-90, Math.min(90, lat)));
+}
+
 const cloneSample = (): Typhoon => normalizeTyphoon(JSON.parse(JSON.stringify(SAMPLE_TYPHOON)));
 
 function normalizeTyphoon(raw: unknown): Typhoon {
@@ -67,8 +77,8 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
   onPointDragEnd: (i, latlng) => {
     const p = typhoon.points[i];
     if (!p) return;
-    p.lng = round3(latlng.lng);
-    p.lat = round3(latlng.lat);
+    p.lng = normalizeLng(latlng.lng);
+    p.lat = normalizeLat(latlng.lat);
     selectedIndex = i;
     table.syncRow(i, p);
     table.setSelected(i);
@@ -94,7 +104,11 @@ function selectPoint(index: number): void {
 function onCellChange(index: number, field: PointField, value: PointValue): void {
   const p = typhoon.points[index];
   if (!p) return;
-  (p as unknown as Record<string, unknown>)[field] = value;
+  let v = value;
+  if (field === 'lng' && typeof v === 'number') v = Math.max(-180, Math.min(180, round3(v)));
+  if (field === 'lat' && typeof v === 'number') v = Math.max(-90, Math.min(90, round3(v)));
+  (p as unknown as Record<string, unknown>)[field] = v;
+  if (v !== value) table.syncRow(index, p);
   deriveTimes(typhoon);
   refreshMap();
   updateStatus();
@@ -106,8 +120,8 @@ function addPointAt(lat: number, lng: number): void {
   typhoon.points.push(
     newPoint({
       time: last ? addHours(last.time, 6) : nowLocalInput(),
-      lng: round3(lng),
-      lat: round3(lat),
+      lng: normalizeLng(lng),
+      lat: normalizeLat(lat),
       strong: last?.strong ?? 'TS',
       pressure: last?.pressure ?? 1000,
       speed: last?.speed ?? 20,

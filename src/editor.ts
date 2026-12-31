@@ -37,8 +37,8 @@ export class TableEditor {
     return `<tr data-index="${i}" class="${selected ? 'selected' : ''}">
       <td class="col-idx">${i + 1}</td>
       <td><input type="datetime-local" data-field="time" value="${p.time}" /></td>
-      <td><input type="number" step="0.1" data-field="lng" value="${p.lng}" /></td>
-      <td><input type="number" step="0.1" data-field="lat" value="${p.lat}" /></td>
+      <td><input type="number" step="0.001" min="-180" max="180" data-field="lng" value="${p.lng}" title="东经为正，西经为负" /></td>
+      <td><input type="number" step="0.001" min="-90" max="90" data-field="lat" value="${p.lat}" title="北纬为正，南纬为负" /></td>
       <td><select data-field="strong">${options}</select></td>
       <td><input type="number" step="1" data-field="pressure" value="${p.pressure}" /></td>
       <td><input type="number" step="1" data-field="speed" value="${p.speed}" /></td>

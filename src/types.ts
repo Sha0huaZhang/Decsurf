@@ -8,8 +8,8 @@ export interface IntensityLevel {
 
 export interface TrackPoint {
   time: string;      // 本地时间字符串 YYYY-MM-DDTHH:MM
-  lng: number;
-  lat: number;
+  lng: number;       // 经度：东经为正、西经为负（-180 ~ 180）
+  lat: number;       // 纬度：北纬为正、南纬为负（-90 ~ 90）
   strong: IntensityId;
   pressure: number;  // 中心气压 hPa
   speed: number;     // 最大风速 m/s

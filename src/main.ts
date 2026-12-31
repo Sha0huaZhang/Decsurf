@@ -1350,8 +1350,6 @@ $<HTMLDivElement>('.pv-toolbar').addEventListener('click', (e) => {
     pvList.hidden = !pvList.hidden;
   } else if (action === 'legend') {
     pvLegend.hidden = !pvLegend.hidden;
-  } else {
-    alert('预览模式暂未实现该功能：' + btn.textContent);
   }
 });
 

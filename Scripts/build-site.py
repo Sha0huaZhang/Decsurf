@@ -27,11 +27,11 @@ PAGE = """<!DOCTYPE html>
 <title>Decsurf</title>
 <style>
 :root {{
-  --bg: #E7F0FA;
-  --text: #0C3A7A;
+  --bg: #0C3A7A;
+  --text: #E7F0FA;
   --accent: #2F86E0;
-  --panel: #ffffff;
-  --border: #cfe0f3;
+  --panel: #12417d;
+  --border: #2a5f9e;
 }}
 * {{ box-sizing: border-box; }}
 body {{
@@ -86,15 +86,15 @@ h3 {{
 p, li {{
   font-size: 1.05rem;
 }}
-a {{ color: var(--accent); }}
+a {{ color: #8FC2FF; }}
 img {{ max-width: 100%; height: auto; }}
 .main img {{
   border-radius: 10px;
-  box-shadow: 0 6px 18px rgba(12, 58, 122, 0.16);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }}
 pre {{
-  background: var(--text);
-  color: #fff;
+  background: #072a56;
+  color: #E7F0FA;
   border-radius: 12px;
   padding: 16px 20px;
   overflow-x: auto;
@@ -102,8 +102,8 @@ pre {{
   font-size: 0.9rem;
 }}
 code {{
-  background: var(--accent);
-  color: #fff;
+  background: #1d5fae;
+  color: #EAF3FF;
   padding: 2px 6px;
   border-radius: 4px;
   font-size: 0.92em;
@@ -129,7 +129,7 @@ blockquote {{
   margin: 1em 0;
   padding: 6px 16px;
   border-left: 4px solid var(--accent);
-  background: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.08);
 }}
 html.lang-zh .doc-en,
 html.lang-en .doc-zh {{

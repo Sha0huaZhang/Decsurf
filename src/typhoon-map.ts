@@ -107,7 +107,11 @@ export class TyphoonMap {
       minZoom: 3,
       worldCopyJump: true,
       doubleClickZoom: false,
+      scrollWheelZoom: false,
+      zoomSnap: 0.25,
     });
+
+    container.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
 
     // 底图瓦片取自参考站配置（高德地图）
     L.tileLayer(
@@ -125,6 +129,23 @@ export class TyphoonMap {
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       this.options.onMapClick?.(e.latlng);
     });
+  }
+
+  // 触控板/触屏：双指滑动平移；捏合（ctrl+wheel）缩放
+  private handleWheel(e: WheelEvent): void {
+    if (e.ctrlKey) {
+      e.preventDefault();
+      const delta = -e.deltaY * 0.01;
+      const zoom = Math.max(
+        this.map.getMinZoom(),
+        Math.min(this.map.getMaxZoom(), this.map.getZoom() + delta),
+      );
+      this.map.setZoomAround(this.map.mouseEventToContainerPoint(e), zoom);
+      return;
+    }
+    if (e.deltaX === 0 && e.deltaY === 0) return;
+    e.preventDefault();
+    this.map.panBy([e.deltaX, e.deltaY], { animate: false });
   }
 
   render(typhoon: Typhoon, selectedIndex: number): void {

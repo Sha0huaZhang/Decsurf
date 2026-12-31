@@ -18,6 +18,7 @@ import {
   intensityFromSpeed,
   parseRadiusInput,
   powerFromSpeed,
+  shiftTime,
   trackIntervalHours,
 } from './typhoon-model';
 import { TyphoonMap } from './typhoon-map';
@@ -355,18 +356,56 @@ function selectPoint(index: number): void {
   tmap.setSelected(index);
 }
 
+// 各点最近一次"已提交"的时间，用来算用户改了多少时间差
+let timeBaseline: string[] = [];
+
+// 改某一点的时间后，其余轨迹点/登陆点按同样的时间差一起平移
+function shiftOtherTimes(anchorIndex: number, oldTime: string, newTime: string): boolean {
+  const a = new Date(oldTime).getTime();
+  const b = new Date(newTime).getTime();
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const delta = b - a;
+  if (delta === 0) return false;
+  typhoon.points.forEach((p, i) => {
+    if (i === anchorIndex) return;
+    p.time = shiftTime(p.time, delta);
+  });
+  for (const l of typhoon.land ?? []) l.land_time = shiftTime(l.land_time, delta);
+  return true;
+}
+
 function onCellChange(index: number, field: PointField, value: PointValue, commit: boolean): void {
   const p = typhoon.points[index];
   if (!p) return;
+  const oldTime = timeBaseline[index] ?? p.time;
   const v = applyCellValue(field, value, commit);
   if (v === null) return;
+  if (field === 'time') {
+    if (typeof v !== 'string' || Number.isNaN(new Date(v).getTime())) {
+      if (commit) table.syncRow(index, p);
+      return;
+    }
+  }
   (p as unknown as Record<string, unknown>)[field] = v;
   // 风速改动时自动推算强度等级与风力（手动改过的强度/风力在下次改风速前保持不变）
   if (field === 'speed') {
     p.power = powerFromSpeed(p.speed);
     p.strong = intensityFromSpeed(p.speed);
   }
-  if (commit) table.syncRow(index, p);
+  let timesShifted = false;
+  // 提交时（失焦/回车）才整体平移，避免边输入边累计偏移
+  if (field === 'time' && commit) {
+    timesShifted = shiftOtherTimes(index, oldTime, p.time);
+    timeBaseline = typhoon.points.map((pt) => pt.time);
+  }
+  if (commit) {
+    if (timesShifted) {
+      table.render(typhoon, selectedIndex);
+      refreshLandingUI();
+    } else {
+      table.syncRow(index, p);
+    }
+  }
   deriveTimes(typhoon);
   refreshMap();
   updateStatus();
@@ -554,6 +593,7 @@ function refreshMap(): void {
 
 function refreshAll(): void {
   deriveTimes(typhoon);
+  timeBaseline = typhoon.points.map((p) => p.time);
   table.render(typhoon, selectedIndex);
   tmap.render(typhoon, selectedIndex);
   updateStatus();

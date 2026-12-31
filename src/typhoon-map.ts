@@ -606,6 +606,33 @@ export class TyphoonMap {
 
   // 24/48 小时警戒线（参照参考站 warn_line）
   private addWarnLines(): void {
+    // 国际日期变更线（180° 经线）：沿用警戒线的样式（细线 + 虚线 + 竖排标签），黄色
+    for (const lng of [180, -180]) {
+      L.polyline(
+        [[-60, lng], [60, lng]],
+        {
+          color: '#D4A017',
+          weight: 1,
+          opacity: 0.9,
+          dashArray: '8 2',
+          lineCap: 'square',
+          interactive: false,
+        },
+      )
+        .addTo(this.warnLayer)
+        .bringToBack();
+      const marker = L.marker([30, lng], {
+        icon: L.divIcon({
+          className: 'tf-warnlabel',
+          html: `<span style="color:#D4A017;font-size:12px">国际日期变更线</span>`,
+          iconSize: [21, 21],
+          iconAnchor: [6, 20],
+        }),
+        interactive: false,
+      }).addTo(this.warnLayer);
+      this.staticLabelMarkers.push({ marker, minZoom: 5, layer: this.warnLayer });
+    }
+
     for (const line of WARN_LINES) {
       const path = L.polyline(line.points, {
         color: line.color,

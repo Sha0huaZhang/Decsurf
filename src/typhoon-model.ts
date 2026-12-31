@@ -217,6 +217,14 @@ export function nowLocalInput(): string {
   return toLocalInput(new Date());
 }
 
+// 把时间字符串整体平移 deltaMs 毫秒（保留本地时间格式）
+export function shiftTime(timeStr: string, deltaMs: number): string {
+  if (!timeStr) return timeStr;
+  const d = new Date(timeStr);
+  if (Number.isNaN(d.getTime())) return timeStr;
+  return toLocalInput(new Date(d.getTime() + deltaMs));
+}
+
 export function addHours(timeStr: string, hours: number): string {
   const d = timeStr ? new Date(timeStr) : new Date();
   if (Number.isNaN(d.getTime())) return nowLocalInput();

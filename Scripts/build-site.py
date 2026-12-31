@@ -44,6 +44,14 @@ body {{
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif;
   line-height: 1.7;
 }}
+.topband {{
+  background: #ffffff;
+  color: #10305e;
+  border-radius: 0 0 28px 28px;
+  padding-bottom: 12px;
+  margin-bottom: 44px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}}
 .topbar {{
   display: flex;
   justify-content: flex-end;
@@ -51,9 +59,9 @@ body {{
   padding: 16px 20px 0;
 }}
 .lang-btn {{
-  border: 1px solid var(--accent);
+  border: 1px solid #a9c4e2;
   background: transparent;
-  color: var(--text);
+  color: #12417d;
   border-radius: 20px;
   padding: 5px 14px;
   font-size: 0.9rem;
@@ -67,24 +75,25 @@ body {{
 main {{
   max-width: 860px;
   margin: 0 auto;
-  padding: 8px 20px 64px;
+  padding: 0 20px 64px;
 }}
 .hero {{
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  margin: 8px 0 48px;
+  max-width: 860px;
+  margin: 8px auto 0;
+  padding: 8px 20px 28px;
 }}
 .logo-wrapper {{
-  background-color: #ffffff;
   border-radius: 30px;
   padding: 9px 12.5px;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 25px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 22px rgba(12, 58, 122, 0.18);
   min-height: 87.5px;
   box-sizing: border-box;
 }}
@@ -95,12 +104,12 @@ main {{
 }}
 .tagline {{
   font-size: 1.1rem;
-  opacity: 0.9;
+  color: #123a6b;
   max-width: 820px;
   margin: 0 0 10px;
 }}
 .version-block {{
-  color: #8FC2FF;
+  color: #5b7fa8;
   font-size: 0.95rem;
   margin-bottom: 28px;
 }}
@@ -127,7 +136,7 @@ main {{
 }}
 .btn:hover {{
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 20px rgba(47, 134, 224, 0.35);
 }}
 h1 {{
   font-size: 2.4rem;
@@ -202,17 +211,17 @@ html.lang-en .doc-zh {{
 </style>
 </head>
 <body>
-<div class="topbar">
-  <button class="lang-btn" type="button" data-lang-set="en" onclick="setLanguage('en')">English</button>
-  <button class="lang-btn" type="button" data-lang-set="zh" onclick="setLanguage('zh')">简体中文</button>
-</div>
-<main class="main">
-<div class="hero">
+<div class="topband">
+  <div class="topbar">
+    <button class="lang-btn" type="button" data-lang-set="en" onclick="setLanguage('en')">English</button>
+    <button class="lang-btn" type="button" data-lang-set="zh" onclick="setLanguage('zh')">简体中文</button>
+  </div>
+  <div class="hero">
   <div class="logo-wrapper">
     <img src="images/Decsurf-logo.png" alt="Decsurf" class="logo-img">
   </div>
-  <p class="tagline" data-lang="en">Typhoon track simulator — a fan-made replica of the Fujian Marine Forecast Station's typhoon path map</p>
-  <p class="tagline" data-lang="zh">台风路径模拟器 —— 复刻福建省海洋预报台「台风路径」网页的发烧友自建工具</p>
+  <p class="tagline" data-lang="en">Typhoon track simulator</p>
+  <p class="tagline" data-lang="zh">台风路径模拟器</p>
   <div class="version-block">
     <div data-lang="en">
       <span class="v-line">Latest Version : {version}</span>
@@ -233,7 +242,9 @@ html.lang-en .doc-zh {{
       <span data-lang="zh">下载</span>
     </a>
   </div>
+  </div>
 </div>
+<main class="main">
 <div class="doc-zh">
 {zh}
 </div>

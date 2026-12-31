@@ -16,6 +16,7 @@ export interface TrackPoint {
   power: number;     // 风力等级
   radius7: number;   // 7 级风圈半径 km（0 表示不画）
   radius10: number;  // 10 级风圈半径 km（0 表示不画）
+  radius12: number;  // 12 级风圈半径 km（0 表示不画）
 }
 
 export interface Typhoon {

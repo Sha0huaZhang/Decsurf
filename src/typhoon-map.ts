@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { TrackPoint, Typhoon } from './types';
-import { intensityOf, formatTime } from './typhoon-model';
+import { intensityOf, formatTime, TRACK_LINE_STYLE } from './typhoon-model';
 
 export interface TyphoonMapOptions {
   onMapClick?: (latlng: L.LatLng) => void;
@@ -53,17 +53,11 @@ export class TyphoonMap {
     const lastPoint = points[points.length - 1];
     if (lastPoint) this.drawWindCircles(lastPoint);
 
-    // 轨迹分段：每段按起点强度着色
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i];
-      const b = points[i + 1];
-      const color = intensityOf(a.strong).color;
+    // 轨迹线：单色（参考站 style.line）
+    if (points.length > 1) {
       L.polyline(
-        [
-          [a.lat, a.lng],
-          [b.lat, b.lng],
-        ],
-        { color, weight: 4, opacity: 0.9, lineJoin: 'round' },
+        points.map((p) => [p.lat, p.lng] as [number, number]),
+        { ...TRACK_LINE_STYLE, lineJoin: 'round' },
       ).addTo(this.layerGroup);
     }
 
@@ -100,26 +94,22 @@ export class TyphoonMap {
   }
 
   private drawWindCircles(p: TrackPoint): void {
-    const color = intensityOf(p.strong).color;
-    if (p.radius7 > 0) {
+    // 颜色与透明度取自参考站 style.radius7 / radius10 / radius12
+    const circles: Array<[number, string, number, number]> = [
+      [p.radius7, 'green', 0.5, 0.1],
+      [p.radius10, '#F8D500', 0.8, 0.1],
+      [p.radius12, 'red', 0.4, 0.05],
+    ];
+    for (const [radius, color, opacity, fillOpacity] of circles) {
+      if (radius <= 0) continue;
       L.circle([p.lat, p.lng], {
-        radius: p.radius7 * 1000,
+        radius: radius * 1000,
         color,
         weight: 1,
-        opacity: 0.9,
+        opacity,
+        fill: true,
         fillColor: color,
-        fillOpacity: 0.1,
-        interactive: false,
-      }).addTo(this.layerGroup);
-    }
-    if (p.radius10 > 0) {
-      L.circle([p.lat, p.lng], {
-        radius: p.radius10 * 1000,
-        color,
-        weight: 1,
-        opacity: 0.9,
-        fillColor: color,
-        fillOpacity: 0.24,
+        fillOpacity,
         interactive: false,
       }).addTo(this.layerGroup);
     }

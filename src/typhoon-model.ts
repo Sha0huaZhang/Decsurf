@@ -1,14 +1,17 @@
 import type { IntensityId, IntensityLevel, TrackPoint, Typhoon } from './types';
 
-// 中国气象局常用强度分级与配色（TD → 超强台风）
+// 强度分级与配色，色值取自参考站 typhoon_legend（按风力等级 6~17 映射）
 export const INTENSITY_LEVELS: IntensityLevel[] = [
-  { id: 'TD',      label: '热带低压',   color: '#3cb371' },
-  { id: 'TS',      label: '热带风暴',   color: '#1e90ff' },
-  { id: 'STS',     label: '强热带风暴', color: '#f2c200' },
-  { id: 'TY',      label: '台风',       color: '#ff8c00' },
-  { id: 'STY',     label: '强台风',     color: '#ff5fa2' },
-  { id: 'SuperTY', label: '超强台风',   color: '#ff2d2d' },
+  { id: 'TD',      label: '热带低压',   color: '#00FF03' },
+  { id: 'TS',      label: '热带风暴',   color: '#0062FE' },
+  { id: 'STS',     label: '强热带风暴', color: '#FDFA00' },
+  { id: 'TY',      label: '台风',       color: '#FDAC03' },
+  { id: 'STY',     label: '强台风',     color: '#F072F6' },
+  { id: 'SuperTY', label: '超强台风',   color: '#FD0002' },
 ];
+
+// 轨迹线样式（参考站 style.line）
+export const TRACK_LINE_STYLE = { color: '#0096FF', weight: 3, opacity: 0.8 } as const;
 
 const INTENSITY_MAP: Record<IntensityId, IntensityLevel> = Object.fromEntries(
   INTENSITY_LEVELS.map((l) => [l.id, l]),
@@ -29,6 +32,7 @@ export function newPoint(overrides: Partial<TrackPoint> = {}): TrackPoint {
     power: 8,
     radius7: 120,
     radius10: 0,
+    radius12: 0,
     ...overrides,
   };
 }
@@ -90,8 +94,8 @@ export const SAMPLE_TYPHOON: Typhoon = {
     newPoint({ time: '2026-07-18T08:00', lng: 135.0, lat: 18.0, strong: 'TD',  pressure: 1002, speed: 15, power: 7,  radius7: 100, radius10: 0 }),
     newPoint({ time: '2026-07-18T20:00', lng: 131.5, lat: 18.8, strong: 'TS',  pressure: 998,  speed: 20, power: 8,  radius7: 150, radius10: 0 }),
     newPoint({ time: '2026-07-19T08:00', lng: 128.0, lat: 19.8, strong: 'STS', pressure: 985,  speed: 28, power: 10, radius7: 200, radius10: 60 }),
-    newPoint({ time: '2026-07-19T20:00', lng: 124.5, lat: 21.0, strong: 'TY',  pressure: 965,  speed: 38, power: 12, radius7: 250, radius10: 100 }),
-    newPoint({ time: '2026-07-20T08:00', lng: 121.0, lat: 22.3, strong: 'STY', pressure: 945,  speed: 48, power: 14, radius7: 300, radius10: 130 }),
+    newPoint({ time: '2026-07-19T20:00', lng: 124.5, lat: 21.0, strong: 'TY',  pressure: 965,  speed: 38, power: 12, radius7: 250, radius10: 100, radius12: 20 }),
+    newPoint({ time: '2026-07-20T08:00', lng: 121.0, lat: 22.3, strong: 'STY', pressure: 945,  speed: 48, power: 14, radius7: 300, radius10: 130, radius12: 30 }),
     newPoint({ time: '2026-07-20T20:00', lng: 118.5, lat: 23.8, strong: 'TY',  pressure: 970,  speed: 35, power: 12, radius7: 220, radius10: 80 }),
     newPoint({ time: '2026-07-21T08:00', lng: 117.0, lat: 25.0, strong: 'TS',  pressure: 995,  speed: 18, power: 8,  radius7: 120, radius10: 0 }),
   ],

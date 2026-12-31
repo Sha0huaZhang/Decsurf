@@ -11,7 +11,7 @@ export interface TableCallbacks {
 }
 
 const NUMBER_FIELDS = new Set<PointField>([
-  'lng', 'lat', 'pressure', 'speed', 'power', 'radius7', 'radius10',
+  'lng', 'lat', 'pressure', 'speed', 'power', 'radius7', 'radius10', 'radius12',
 ]);
 
 export class TableEditor {
@@ -45,6 +45,7 @@ export class TableEditor {
       <td><input type="number" step="1" data-field="power" value="${p.power}" /></td>
       <td><input type="number" step="1" min="0" data-field="radius7" value="${p.radius7}" /></td>
       <td><input type="number" step="1" min="0" data-field="radius10" value="${p.radius10}" /></td>
+      <td><input type="number" step="1" min="0" data-field="radius12" value="${p.radius12}" /></td>
       <td><button class="btn-del" type="button" title="删除该点">×</button></td>
     </tr>`;
   }

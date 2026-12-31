@@ -261,20 +261,23 @@ button.primary:hover {
 .tf-marker {
   background: transparent;
   border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
+/* 圆点样式取自参考站 style.marker：radius 4、黑色描边 1px、填充=强度色 */
 .tf-dot {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  box-sizing: border-box;
 }
 
 .tf-marker.selected .tf-dot {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.9);
-  transform: scale(1.15);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.85);
 }
 
 @media (max-width: 860px) {

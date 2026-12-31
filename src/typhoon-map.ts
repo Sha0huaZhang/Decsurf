@@ -12,6 +12,7 @@ import {
 export interface TyphoonMapOptions {
   onMapClick?: (latlng: L.LatLng) => void;
   onPointSelect?: (index: number) => void;
+  onPointContextMenu?: (index: number, x: number, y: number) => void;
   onPointDragEnd?: (index: number, latlng: L.LatLng) => void;
 }
 
@@ -171,6 +172,8 @@ export class TyphoonMap {
       marker.on('contextmenu', (e) => {
         L.DomEvent.preventDefault(e.originalEvent);
         this.options.onPointSelect?.(i);
+        const oe = e.originalEvent as MouseEvent;
+        this.options.onPointContextMenu?.(i, oe.clientX, oe.clientY);
       });
       marker.on('popupopen', (ev) => {
         const el = (ev as L.PopupEvent).popup.getElement();
@@ -274,6 +277,8 @@ export class TyphoonMap {
       .on('contextmenu', (e) => {
         L.DomEvent.preventDefault(e.originalEvent);
         this.options.onPointSelect?.(index);
+        const oe = e.originalEvent as MouseEvent;
+        this.options.onPointContextMenu?.(index, oe.clientX, oe.clientY);
       });
     this.yuntuanMarker = marker;
   }

@@ -92,6 +92,7 @@ let selectedIndex = -1;
 const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
   onMapClick: (latlng) => addPointAt(latlng.lat, latlng.lng),
   onPointSelect: (i) => selectPoint(i),
+  onPointContextMenu: (i, x, y) => showPointMenu(i, x, y),
   onPointDragEnd: (i, latlng) => {
     const p = typhoon.points[i];
     if (!p) return;
@@ -172,6 +173,10 @@ function deletePoint(index: number): void {
 
 // 右键选中点后，按 Delete/Backspace 删除（在输入框内编辑时不触发）
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    hidePointMenu();
+    return;
+  }
   if (e.key !== 'Backspace' && e.key !== 'Delete') return;
   if (selectedIndex < 0) return;
   const el = document.activeElement as HTMLElement | null;
@@ -187,7 +192,45 @@ document.addEventListener('keydown', (e) => {
   if (!typhoon.points[selectedIndex]) return;
   e.preventDefault();
   deletePoint(selectedIndex);
+  hidePointMenu();
 });
+
+// ---------- 轨迹点右键菜单 ----------
+const pointMenu = $<HTMLDivElement>('#point-menu');
+let menuIndex = -1;
+
+function showPointMenu(index: number, x: number, y: number): void {
+  menuIndex = index;
+  pointMenu.hidden = false;
+  const rect = pointMenu.getBoundingClientRect();
+  const px = Math.max(4, Math.min(x, window.innerWidth - rect.width - 4));
+  const py = Math.max(4, Math.min(y, window.innerHeight - rect.height - 4));
+  pointMenu.style.left = `${px}px`;
+  pointMenu.style.top = `${py}px`;
+}
+
+function hidePointMenu(): void {
+  if (pointMenu.hidden) return;
+  pointMenu.hidden = true;
+  menuIndex = -1;
+}
+
+pointMenu.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('[data-action]');
+  if (!btn) return;
+  if (btn.getAttribute('data-action') === 'delete' && menuIndex >= 0) {
+    deletePoint(menuIndex);
+  }
+  hidePointMenu();
+});
+
+document.addEventListener('mousedown', (e) => {
+  if (!pointMenu.hidden && !pointMenu.contains(e.target as Node)) {
+    hidePointMenu();
+  }
+});
+
+window.addEventListener('resize', hidePointMenu);
 
 function refreshMap(): void {
   tmap.render(typhoon, selectedIndex);

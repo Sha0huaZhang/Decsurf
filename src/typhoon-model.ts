@@ -1,0 +1,98 @@
+import type { IntensityId, IntensityLevel, TrackPoint, Typhoon } from './types';
+
+// 中国气象局常用强度分级与配色（TD → 超强台风）
+export const INTENSITY_LEVELS: IntensityLevel[] = [
+  { id: 'TD',      label: '热带低压',   color: '#3cb371' },
+  { id: 'TS',      label: '热带风暴',   color: '#1e90ff' },
+  { id: 'STS',     label: '强热带风暴', color: '#f2c200' },
+  { id: 'TY',      label: '台风',       color: '#ff8c00' },
+  { id: 'STY',     label: '强台风',     color: '#ff5fa2' },
+  { id: 'SuperTY', label: '超强台风',   color: '#ff2d2d' },
+];
+
+const INTENSITY_MAP: Record<IntensityId, IntensityLevel> = Object.fromEntries(
+  INTENSITY_LEVELS.map((l) => [l.id, l]),
+) as Record<IntensityId, IntensityLevel>;
+
+export function intensityOf(id: IntensityId): IntensityLevel {
+  return INTENSITY_MAP[id] ?? INTENSITY_LEVELS[0];
+}
+
+export function newPoint(overrides: Partial<TrackPoint> = {}): TrackPoint {
+  return {
+    time: '',
+    lng: 125,
+    lat: 20,
+    strong: 'TS',
+    pressure: 1000,
+    speed: 20,
+    power: 8,
+    radius7: 120,
+    radius10: 0,
+    ...overrides,
+  };
+}
+
+export function newTyphoon(overrides: Partial<Typhoon> = {}): Typhoon {
+  return {
+    tfbh: '',
+    name: '',
+    ename: '',
+    begin_time: '',
+    end_time: '',
+    points: [],
+    ...overrides,
+  };
+}
+
+/* ---------- 时间工具（本地时间字符串 YYYY-MM-DDTHH:MM） ---------- */
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+function toLocalInput(d: Date): string {
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function nowLocalInput(): string {
+  return toLocalInput(new Date());
+}
+
+export function addHours(timeStr: string, hours: number): string {
+  const d = timeStr ? new Date(timeStr) : new Date();
+  if (Number.isNaN(d.getTime())) return nowLocalInput();
+  d.setHours(d.getHours() + hours);
+  return toLocalInput(d);
+}
+
+export function formatTime(timeStr: string): string {
+  if (!timeStr) return '—';
+  const d = new Date(timeStr);
+  if (Number.isNaN(d.getTime())) return timeStr;
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// 根据轨迹点重算起止时间
+export function deriveTimes(typhoon: Typhoon): void {
+  const times = typhoon.points.map((p) => p.time).filter(Boolean).sort();
+  typhoon.begin_time = times[0] ?? '';
+  typhoon.end_time = times[times.length - 1] ?? '';
+}
+
+/* ---------- 示例台风 ---------- */
+
+export const SAMPLE_TYPHOON: Typhoon = {
+  tfbh: '202601',
+  name: '模拟台风',
+  ename: 'Demo',
+  begin_time: '',
+  end_time: '',
+  points: [
+    newPoint({ time: '2026-07-18T08:00', lng: 135.0, lat: 18.0, strong: 'TD',  pressure: 1002, speed: 15, power: 7,  radius7: 100, radius10: 0 }),
+    newPoint({ time: '2026-07-18T20:00', lng: 131.5, lat: 18.8, strong: 'TS',  pressure: 998,  speed: 20, power: 8,  radius7: 150, radius10: 0 }),
+    newPoint({ time: '2026-07-19T08:00', lng: 128.0, lat: 19.8, strong: 'STS', pressure: 985,  speed: 28, power: 10, radius7: 200, radius10: 60 }),
+    newPoint({ time: '2026-07-19T20:00', lng: 124.5, lat: 21.0, strong: 'TY',  pressure: 965,  speed: 38, power: 12, radius7: 250, radius10: 100 }),
+    newPoint({ time: '2026-07-20T08:00', lng: 121.0, lat: 22.3, strong: 'STY', pressure: 945,  speed: 48, power: 14, radius7: 300, radius10: 130 }),
+    newPoint({ time: '2026-07-20T20:00', lng: 118.5, lat: 23.8, strong: 'TY',  pressure: 970,  speed: 35, power: 12, radius7: 220, radius10: 80 }),
+    newPoint({ time: '2026-07-21T08:00', lng: 117.0, lat: 25.0, strong: 'TS',  pressure: 995,  speed: 18, power: 8,  radius7: 120, radius10: 0 }),
+  ],
+};

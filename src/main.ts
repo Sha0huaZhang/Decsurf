@@ -1,0 +1,231 @@
+import './style.css';
+import type { TrackPoint, Typhoon } from './types';
+import {
+  INTENSITY_LEVELS,
+  SAMPLE_TYPHOON,
+  addHours,
+  deriveTimes,
+  newPoint,
+  newTyphoon,
+  nowLocalInput,
+} from './typhoon-model';
+import { TyphoonMap } from './typhoon-map';
+import { TableEditor, type PointField, type PointValue } from './editor';
+
+const STORAGE_KEY = 'decsurf:typhoon:v1';
+
+const $ = <T extends HTMLElement>(sel: string): T => {
+  const el = document.querySelector<T>(sel);
+  if (!el) throw new Error(`缺少元素: ${sel}`);
+  return el;
+};
+
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+const cloneSample = (): Typhoon => normalizeTyphoon(JSON.parse(JSON.stringify(SAMPLE_TYPHOON)));
+
+function normalizeTyphoon(raw: unknown): Typhoon {
+  if (!raw || typeof raw !== 'object') return newTyphoon();
+  const r = raw as Partial<Typhoon>;
+  const points = Array.isArray(r.points)
+    ? r.points.map((p) => newPoint(p as Partial<TrackPoint>))
+    : [];
+  return newTyphoon({
+    tfbh: typeof r.tfbh === 'string' ? r.tfbh : '',
+    name: typeof r.name === 'string' ? r.name : '',
+    ename: typeof r.ename === 'string' ? r.ename : '',
+    points,
+  });
+}
+
+function loadSaved(): Typhoon | null {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    return s ? normalizeTyphoon(JSON.parse(s)) : null;
+  } catch {
+    return null;
+  }
+}
+
+function persist(): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(typhoon));
+  } catch {
+    /* 忽略存储失败（如隐私模式） */
+  }
+}
+
+// ---------- 状态 ----------
+const saved = loadSaved();
+let typhoon: Typhoon = saved ?? cloneSample();
+let selectedIndex = -1;
+
+// ---------- 地图 ----------
+const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
+  onMapClick: (latlng) => addPointAt(latlng.lat, latlng.lng),
+  onPointSelect: (i) => selectPoint(i),
+  onPointDragEnd: (i, latlng) => {
+    const p = typhoon.points[i];
+    if (!p) return;
+    p.lng = round3(latlng.lng);
+    p.lat = round3(latlng.lat);
+    selectedIndex = i;
+    table.syncRow(i, p);
+    table.setSelected(i);
+    refreshMap();
+    persist();
+  },
+});
+
+// ---------- 表格 ----------
+const table = new TableEditor($<HTMLTableSectionElement>('#track-tbody'), {
+  onChange: (i, field, value) => onCellChange(i, field, value),
+  onSelect: (i) => selectPoint(i),
+  onDelete: (i) => deletePoint(i),
+});
+
+// ---------- 交互逻辑 ----------
+function selectPoint(index: number): void {
+  selectedIndex = index;
+  table.setSelected(index);
+  tmap.setSelected(index);
+}
+
+function onCellChange(index: number, field: PointField, value: PointValue): void {
+  const p = typhoon.points[index];
+  if (!p) return;
+  (p as unknown as Record<string, unknown>)[field] = value;
+  deriveTimes(typhoon);
+  refreshMap();
+  updateStatus();
+  persist();
+}
+
+function addPointAt(lat: number, lng: number): void {
+  const last = typhoon.points[typhoon.points.length - 1];
+  typhoon.points.push(
+    newPoint({
+      time: last ? addHours(last.time, 6) : nowLocalInput(),
+      lng: round3(lng),
+      lat: round3(lat),
+      strong: last?.strong ?? 'TS',
+      pressure: last?.pressure ?? 1000,
+      speed: last?.speed ?? 20,
+      power: last?.power ?? 8,
+      radius7: last?.radius7 ?? 120,
+      radius10: last?.radius10 ?? 0,
+    }),
+  );
+  selectedIndex = typhoon.points.length - 1;
+  refreshAll();
+}
+
+function deletePoint(index: number): void {
+  typhoon.points.splice(index, 1);
+  if (selectedIndex === index) selectedIndex = -1;
+  else if (selectedIndex > index) selectedIndex -= 1;
+  refreshAll();
+}
+
+function refreshMap(): void {
+  tmap.render(typhoon, selectedIndex);
+}
+
+function refreshAll(): void {
+  deriveTimes(typhoon);
+  table.render(typhoon, selectedIndex);
+  tmap.render(typhoon, selectedIndex);
+  updateStatus();
+  persist();
+}
+
+// ---------- 元信息 / 状态栏 ----------
+const metaTfbh = $<HTMLInputElement>('#meta-tfbh');
+const metaName = $<HTMLInputElement>('#meta-name');
+const metaEname = $<HTMLInputElement>('#meta-ename');
+
+function syncMetaInputs(): void {
+  metaTfbh.value = typhoon.tfbh;
+  metaName.value = typhoon.name;
+  metaEname.value = typhoon.ename;
+}
+
+metaTfbh.addEventListener('input', () => {
+  typhoon.tfbh = metaTfbh.value;
+  persist();
+});
+metaName.addEventListener('input', () => {
+  typhoon.name = metaName.value;
+  persist();
+});
+metaEname.addEventListener('input', () => {
+  typhoon.ename = metaEname.value;
+  persist();
+});
+
+function updateStatus(): void {
+  $<HTMLSpanElement>('#point-count').textContent = `${typhoon.points.length} 点`;
+  const range = $<HTMLSpanElement>('#time-range');
+  range.textContent =
+    typhoon.begin_time && typhoon.end_time
+      ? `${typhoon.begin_time.replace('T', ' ')} ~ ${typhoon.end_time.replace('T', ' ')}`
+      : '';
+  $<HTMLDivElement>('#empty-hint').style.display = typhoon.points.length ? 'none' : 'block';
+}
+
+// ---------- 图例 ----------
+$<HTMLDivElement>('#legend').innerHTML = INTENSITY_LEVELS.map(
+  (l) => `<span class="legend-item"><i style="background:${l.color}"></i>${l.label}</span>`,
+).join('');
+
+// ---------- 按钮 ----------
+$<HTMLButtonElement>('#btn-add').addEventListener('click', () => {
+  const c = tmap.map.getCenter();
+  addPointAt(c.lat, c.lng);
+});
+
+$<HTMLButtonElement>('#btn-sample').addEventListener('click', () => {
+  typhoon = cloneSample();
+  selectedIndex = -1;
+  syncMetaInputs();
+  refreshAll();
+});
+
+$<HTMLButtonElement>('#btn-clear').addEventListener('click', () => {
+  if (typhoon.points.length && !confirm('确定清空当前台风的全部轨迹点？')) return;
+  typhoon = newTyphoon();
+  selectedIndex = -1;
+  syncMetaInputs();
+  refreshAll();
+});
+
+$<HTMLButtonElement>('#btn-export').addEventListener('click', () => {
+  deriveTimes(typhoon);
+  const blob = new Blob([JSON.stringify(typhoon, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${typhoon.tfbh || 'typhoon'}_${typhoon.name || 'track'}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+const fileInput = $<HTMLInputElement>('#file-import');
+$<HTMLButtonElement>('#btn-import').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  try {
+    typhoon = normalizeTyphoon(JSON.parse(await file.text()));
+    selectedIndex = -1;
+    syncMetaInputs();
+    refreshAll();
+  } catch {
+    alert('导入失败：不是有效的台风 JSON 文件');
+  }
+  fileInput.value = '';
+});
+
+// ---------- 启动 ----------
+syncMetaInputs();
+refreshAll();

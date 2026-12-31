@@ -1,0 +1,106 @@
+import type { IntensityId, TrackPoint, Typhoon } from './types';
+import { INTENSITY_LEVELS } from './typhoon-model';
+
+export type PointField = keyof TrackPoint;
+export type PointValue = TrackPoint[PointField];
+
+export interface TableCallbacks {
+  onChange: (index: number, field: PointField, value: PointValue) => void;
+  onSelect: (index: number) => void;
+  onDelete: (index: number) => void;
+}
+
+const NUMBER_FIELDS = new Set<PointField>([
+  'lng', 'lat', 'pressure', 'speed', 'power', 'radius7', 'radius10',
+]);
+
+export class TableEditor {
+  constructor(
+    private readonly tbody: HTMLTableSectionElement,
+    private readonly cb: TableCallbacks,
+  ) {
+    tbody.addEventListener('input', (e) => this.handleEdit(e));
+    tbody.addEventListener('change', (e) => this.handleEdit(e));
+    tbody.addEventListener('click', (e) => this.handleClick(e));
+  }
+
+  render(typhoon: Typhoon, selectedIndex: number): void {
+    this.tbody.innerHTML = typhoon.points
+      .map((p, i) => this.rowHtml(p, i, i === selectedIndex))
+      .join('');
+  }
+
+  private rowHtml(p: TrackPoint, i: number, selected: boolean): string {
+    const options = INTENSITY_LEVELS.map(
+      (l) => `<option value="${l.id}"${l.id === p.strong ? ' selected' : ''}>${l.label}</option>`,
+    ).join('');
+    return `<tr data-index="${i}" class="${selected ? 'selected' : ''}">
+      <td class="col-idx">${i + 1}</td>
+      <td><input type="datetime-local" data-field="time" value="${p.time}" /></td>
+      <td><input type="number" step="0.1" data-field="lng" value="${p.lng}" /></td>
+      <td><input type="number" step="0.1" data-field="lat" value="${p.lat}" /></td>
+      <td><select data-field="strong">${options}</select></td>
+      <td><input type="number" step="1" data-field="pressure" value="${p.pressure}" /></td>
+      <td><input type="number" step="1" data-field="speed" value="${p.speed}" /></td>
+      <td><input type="number" step="1" data-field="power" value="${p.power}" /></td>
+      <td><input type="number" step="1" min="0" data-field="radius7" value="${p.radius7}" /></td>
+      <td><input type="number" step="1" min="0" data-field="radius10" value="${p.radius10}" /></td>
+      <td><button class="btn-del" type="button" title="删除该点">×</button></td>
+    </tr>`;
+  }
+
+  private handleEdit(e: Event): void {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    const field = target.getAttribute('data-field') as PointField | null;
+    if (!field) return;
+    const tr = target.closest('tr');
+    const index = Number(tr?.getAttribute('data-index'));
+    if (Number.isNaN(index)) return;
+
+    if (target instanceof HTMLInputElement) {
+      if (NUMBER_FIELDS.has(field)) {
+        const num = target.value === '' ? 0 : Number(target.value);
+        if (Number.isNaN(num)) return;
+        this.cb.onChange(index, field, num);
+      } else {
+        this.cb.onChange(index, field, target.value);
+      }
+    } else if (target instanceof HTMLSelectElement) {
+      this.cb.onChange(index, field, target.value as IntensityId);
+    }
+  }
+
+  private handleClick(e: Event): void {
+    const target = e.target as HTMLElement;
+    const tr = target.closest('tr');
+    if (!tr) return;
+    const index = Number(tr.getAttribute('data-index'));
+    if (Number.isNaN(index)) return;
+    if (target.closest('.btn-del')) {
+      this.cb.onDelete(index);
+      return;
+    }
+    this.cb.onSelect(index);
+  }
+
+  // 拖拽地图点后同步该行输入框，不重建整表（避免丢失焦点）
+  syncRow(index: number, point: TrackPoint): void {
+    const tr = this.tbody.querySelector<HTMLTableRowElement>(`tr[data-index="${index}"]`);
+    if (!tr) return;
+    tr.querySelectorAll<HTMLInputElement>('input[data-field]').forEach((input) => {
+      const field = input.getAttribute('data-field') as PointField;
+      input.value = String(point[field]);
+    });
+    const sel = tr.querySelector<HTMLSelectElement>('select[data-field="strong"]');
+    if (sel) sel.value = point.strong;
+  }
+
+  setSelected(index: number): void {
+    this.tbody.querySelectorAll<HTMLTableRowElement>('tr').forEach((tr) => {
+      tr.classList.toggle('selected', Number(tr.getAttribute('data-index')) === index);
+    });
+    const row = this.tbody.querySelector<HTMLTableRowElement>(`tr[data-index="${index}"]`);
+    row?.scrollIntoView({ block: 'nearest' });
+  }
+}

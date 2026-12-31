@@ -27,6 +27,20 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 You can also right-click and choose "Open Anyway" (older macOS), or in "Settings —— Privacy & Security" scroll to the bottom and choose "Open Anyway" (newer macOS)
 
+### Supported Operating Systems
+
+| OS | Version | Chip / Arch | Installer |
+| --- | --- | --- | --- |
+| macOS | 13 Ventura or later | Apple Silicon (arm64, no Intel build) | `Decsurf-<version>.dmg`, Homebrew Cask |
+| Windows | 10 or later | x64 | `Decsurf-<version>.exe` (NSIS installer) |
+| Linux | maintained distros (Ubuntu 22.04+, Debian 12+, Fedora, etc.) | x64 | `Decsurf-<version>.AppImage`, `Decsurf-<version>.deb` |
+| iOS / iPadOS | 15.0 or later | arm64 | `Decsurf-<version>.ipa` / `.tipa` (TrollStore or a developer certificate) |
+
+- The version floors come from Electron 45 (macOS 13, Windows 10).
+- Only the architectures above are packaged: no Intel Mac, Windows on ARM, Linux arm64 or Android build yet.
+- The Linux AppImage needs FUSE 2 (`sudo apt install libfuse2`), or run it with `--appimage-extract-and-run`.
+- Map tiles are loaded online, so the map area is blank when offline.
+
 ## Introduction
 
 ⚠️ All the demo images below are **fictional**, please look closely ⚠️

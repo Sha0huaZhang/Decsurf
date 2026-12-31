@@ -38,3 +38,5 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 ![示例图片3](./share/share3.png)
 
 ![示例图片4](./share/share4.png)
+
+![示例图片5](./share/share5.png)

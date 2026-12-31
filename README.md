@@ -35,3 +35,5 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 ![Example Image 3](./share/share3.png)
 
 ![Example Image 4](./share/share4.png)
+
+![Example Image 5](./share/share5.png)

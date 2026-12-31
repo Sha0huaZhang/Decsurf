@@ -44,7 +44,7 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 - The version floors come from Electron 45 (macOS 13, Windows 10).
 - Only the architectures above are packaged: no Intel Mac, Windows on ARM, Linux arm64 or Android build yet.
 - The Linux AppImage needs FUSE 2 (`sudo apt install libfuse2`), or run it with `--appimage-extract-and-run`.
-- Map tiles are loaded online, so the map area is blank when offline.
+- Map tiles come from a third-party online service: tiles you have viewed are cached automatically, and you can also download them to your device by tier in "Offline Map"; cached tiles still show when offline, while areas that were never cached show blank.
 
 ## Introduction
 
@@ -109,7 +109,7 @@ Uses **SQL** to manage data, **TypeScript** and **Electron** to render the graph
 3. This tool has nothing to do with the Fujian Marine Forecast Station or any meteorological agency; the page just follows the look of the official web page. Numbers and names follow the usual convention and do not correspond to official typhoons.  
 4. Your data stays on your own device (a SQLite database in the app data folder) and is never uploaded; use "Export JSON" to back up before switching devices or reinstalling.  
 5. Historical cases come from public sources such as JMA best track and NOAA IBTrACS; after converting to Beijing time there may still be discrepancies, for reference only.  
-6. Map tiles come from third-party online services; when offline or unavailable the map may show blank, which is normal.
+6. Map tiles come from third-party online services; tiles that are cached (viewed or downloaded) still show when offline, and areas that were never cached show blank, which is normal.
 
 ## License
 

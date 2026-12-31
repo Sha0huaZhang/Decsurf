@@ -44,7 +44,7 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 - 系统版本下限由 Electron 45 决定（macOS 13、Windows 10）。
 - 只打了上表这些架构：Intel Mac、Windows on ARM、Linux arm64、Android 目前都没有包。
 - Linux 的 AppImage 需要 FUSE 2（`sudo apt install libfuse2`），或者加 `--appimage-extract-and-run` 直接跑。
-- 底图瓦片是在线加载的，断网时地图区域会空白。
+- 底图瓦片来自第三方在线服务：看过的瓦片会自动缓存，也能在「离线地图」里按档次下载到本机；断网时已缓存的部分照常显示，没缓存到的区域会空白。
 
 ## 简介
 
@@ -110,7 +110,7 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 3.本工具与福建省海洋预报台及任何气象机构都无关，页面仅为样式参考；编号与名称沿用习惯，不是官方发布，也不是真实台风。  
 4.数据只存在你自己的设备里（应用数据目录中的 SQLite），不会上传；换设备或重装前请先用「导出 JSON」备份。  
 5.历史个例取自 JMA best track、NOAA IBTrACS 等公开资料，换算成北京时后仍可能有出入，仅供参考。  
-6.底图瓦片来自第三方在线服务，断网或用不了时地图可能显示空白，属正常现象。
+6.底图瓦片来自第三方在线服务，已缓存（看过或下载过）的瓦片断网也能看，没缓存到的区域断网时会空白，属正常现象。
 
 ## 许可证
 

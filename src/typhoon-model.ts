@@ -148,6 +148,42 @@ export function addHours(timeStr: string, hours: number): string {
   return toLocalInput(d);
 }
 
+// 24 小时警戒线（[lat, lng]，坐标为参考站 warn_line 原始数据）
+export const WARN_LINE_24H: [number, number][] = [
+  [0, 105],
+  [4.5, 113],
+  [11, 119],
+  [18, 119],
+  [22, 127],
+  [34, 127],
+];
+
+// 警戒线在给定纬度上的经度（线段线性插值；超出端点纬度时取端点经度）
+function warnLine24hLngAt(lat: number): number {
+  const pts = WARN_LINE_24H;
+  if (lat <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i += 1) {
+    const [lat0, lng0] = pts[i - 1];
+    const [lat1, lng1] = pts[i];
+    if (lat <= lat1) {
+      if (lat1 === lat0) return lng1;
+      return lng0 + ((lat - lat0) / (lat1 - lat0)) * (lng1 - lng0);
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+
+// 台风在 24 小时警戒线内：位于该线以西（靠近中国大陆一侧）
+export function isInside24hWarnLine(lat: number, lng: number): boolean {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+  return lng <= warnLine24hLngAt(lat);
+}
+
+// 参考站实况时间间隔：警戒线内 1 小时，线外 3 小时
+export function trackIntervalHours(lat: number, lng: number): number {
+  return isInside24hWarnLine(lat, lng) ? 1 : 3;
+}
+
 export function formatTime(timeStr: string): string {
   if (!timeStr) return '—';
   const d = new Date(timeStr);

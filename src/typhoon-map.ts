@@ -10,6 +10,7 @@ import {
   TRACK_LINE_STYLE,
   FORECAST_COLORS,
   FORECAST_MIN_ZOOM,
+  WARN_LINE_24H,
 } from './typhoon-model';
 
 export interface TyphoonMapOptions {
@@ -122,7 +123,7 @@ const WARN_LINES: WarnLine[] = [
     color: 'red',
     weight: 1,
     opacity: 0.8,
-    points: [[0, 105], [4.5, 113], [11, 119], [18, 119], [22, 127], [34, 127]],
+    points: WARN_LINE_24H,
     label: { latlng: [28, 127], iconSize: [21, 18], iconAnchor: [6, 20], minZoom: 5 },
   },
   {

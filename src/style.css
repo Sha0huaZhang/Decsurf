@@ -204,6 +204,21 @@ button.primary:hover {
   white-space: nowrap;
 }
 
+.interval-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.interval-pick select {
+  font-size: 12px;
+  padding: 1px 4px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+}
+
 .muted {
   color: var(--muted);
 }

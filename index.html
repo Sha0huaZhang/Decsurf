@@ -35,6 +35,17 @@
           <div class="panel-head">
             <span>轨迹点（双击地图加点，拖动标记改位置，右键选中后按 Delete 删除）</span>
             <span class="panel-head-right">
+              <label class="interval-pick" title="新增轨迹点的时间间隔（自动：24小时警戒线内 1 小时，线外 3 小时）">
+                间隔
+                <select id="point-interval">
+                  <option value="auto">自动</option>
+                  <option value="1">1小时</option>
+                  <option value="3">3小时</option>
+                  <option value="6">6小时</option>
+                  <option value="12">12小时</option>
+                  <option value="24">24小时</option>
+                </select>
+              </label>
               <span id="time-range" class="muted"></span>
               <span id="point-count" class="muted">0 点</span>
             </span>

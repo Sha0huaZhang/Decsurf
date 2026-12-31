@@ -13,6 +13,7 @@ import {
   normalizeTfbh,
   nowLocalInput,
   parseRadiusInput,
+  trackIntervalHours,
 } from './typhoon-model';
 import { TyphoonMap } from './typhoon-map';
 import { TableEditor, type PointField, type PointValue } from './editor';
@@ -20,6 +21,7 @@ import { TyphoonDB } from './db';
 
 const LEGACY_KEY = 'decsurf:typhoon:v1';
 const ACTIVE_KEY = 'decsurf:active-id';
+const INTERVAL_KEY = 'decsurf:point-interval';
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -322,13 +324,24 @@ function onCellChange(index: number, field: PointField, value: PointValue, commi
   saveCurrent();
 }
 
+// 新增点时间间隔：'auto' 按 24 小时警戒线自动判断，其余为固定小时数
+let intervalMode = localStorage.getItem(INTERVAL_KEY) ?? 'auto';
+
+function nextPointHours(lat: number, lng: number): number {
+  if (intervalMode === 'auto') return trackIntervalHours(lat, lng);
+  const h = Number(intervalMode);
+  return Number.isFinite(h) && h > 0 ? h : trackIntervalHours(lat, lng);
+}
+
 function addPointAt(lat: number, lng: number): void {
   const last = typhoon.points[typhoon.points.length - 1];
+  const normLng = normalizeLng(lng);
+  const normLat = normalizeLat(lat);
   typhoon.points.push(
     newPoint({
-      time: last ? addHours(last.time, 6) : nowLocalInput(),
-      lng: normalizeLng(lng),
-      lat: normalizeLat(lat),
+      time: last ? addHours(last.time, nextPointHours(normLat, normLng)) : nowLocalInput(),
+      lng: normLng,
+      lat: normLat,
       strong: last?.strong ?? 'TS',
       pressure: last?.pressure ?? 1000,
       speed: last?.speed ?? 20,
@@ -577,6 +590,18 @@ $<HTMLDivElement>('#legend').innerHTML = INTENSITY_LEVELS.map(
 $<HTMLButtonElement>('#btn-add').addEventListener('click', () => {
   const c = tmap.map.getCenter();
   addPointAt(c.lat, c.lng);
+});
+
+const intervalSelect = $<HTMLSelectElement>('#point-interval');
+if ([...intervalSelect.options].some((o) => o.value === intervalMode)) {
+  intervalSelect.value = intervalMode;
+} else {
+  intervalMode = 'auto';
+  intervalSelect.value = 'auto';
+}
+intervalSelect.addEventListener('change', () => {
+  intervalMode = intervalSelect.value;
+  localStorage.setItem(INTERVAL_KEY, intervalMode);
 });
 
 $<HTMLButtonElement>('#btn-add-landing').addEventListener('click', () => {

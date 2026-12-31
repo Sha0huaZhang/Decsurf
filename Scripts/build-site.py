@@ -154,7 +154,7 @@ img { max-width: 100%; }
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(12px, 1.8vw, 20px);
+  gap: clamp(16px, 2.4vw, 34px);
   margin-bottom: 34px;
 }
 .hero__logo {
@@ -181,12 +181,12 @@ img { max-width: 100%; }
   font-size: clamp(1.15rem, 1.9vw, 1.6rem);
   color: #CFE2F6;
 }
-.hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 24px; align-items: center; }
+.hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 34px; align-items: center; }
 .btn-primary {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 38px;
+  padding: 16px 52px;
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
@@ -200,7 +200,7 @@ img { max-width: 100%; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 15px 32px;
+  padding: 15px 44px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: transparent;
@@ -214,16 +214,16 @@ img { max-width: 100%; }
 .version-block {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 10px 26px;
+  gap: 10px 44px;
   align-self: center;
-  padding: 14px 34px;
+  padding: 14px 46px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
   font-size: clamp(0.92rem, 1.05vw, 1.05rem);
   color: var(--muted);
 }
-.version-block > div { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.version-block > div { display: flex; flex-wrap: wrap; gap: 10px 44px; }
 .version-block .v-line:first-child { color: #fff; font-weight: 600; }
 .page {
   width: 100%;

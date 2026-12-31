@@ -124,6 +124,18 @@ button.primary:hover {
   background: #1d4ed8;
 }
 
+/* 预览按钮用绿色，和普通按钮区分开 */
+#btn-toggle-preview {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #fff;
+}
+
+#btn-toggle-preview:hover {
+  background: #15803d;
+  border-color: #15803d;
+}
+
 /* ---------- 主体 ---------- */
 .workspace {
   --panel-width: 48%;

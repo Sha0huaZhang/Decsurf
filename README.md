@@ -71,6 +71,8 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 **Different agencies disagree? We compare them**
 
-(7, 8)
+![Example Image 7](./share/share7.png)
+
+![Example Image 8](./share/share8.png)
 
 **More features, just go explore!**

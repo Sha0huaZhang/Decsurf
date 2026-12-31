@@ -3,11 +3,11 @@
 [English](./README.md) · **简体中文**
 
 ## 安装 Decsurf
-**1.通用**  
+### 1.通用 
 
 从本仓库的 Release[点击此处前往](https://github.com/Sha0huaZhang/Decsurf/releases/latest) 下载适合你的系统的安装包即可 
 
-**2.macOS**  
+### 2.macOS 
 
 也可以用 Homebrew Cask 安装：  
 

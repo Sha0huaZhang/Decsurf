@@ -857,7 +857,7 @@ body.preview-mode .workspace {
 
 .pv-toolbar {
   position: absolute;
-  top: 70px;
+  top: 88px;
   right: 10px;
   z-index: 930;
   display: flex;
@@ -881,11 +881,11 @@ body.preview-mode .workspace {
 
 .pv-date {
   position: absolute;
-  top: 46px;
-  left: 56px;
+  top: 44px;
+  right: 10px;
   z-index: 940;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   align-items: center;
   padding: 4px 8px;
   font-size: 12px;
@@ -895,12 +895,16 @@ body.preview-mode .workspace {
 }
 
 .pv-date input {
-  width: 54px;
+  width: 42px;
   padding: 2px 4px;
   border: 1px solid var(--border);
   border-radius: 5px;
   font-size: 12px;
   text-align: center;
+}
+
+.pv-date #pv-date-y {
+  width: 54px;
 }
 
 .pv-date input::-webkit-outer-spin-button,
@@ -921,7 +925,7 @@ body.preview-mode .workspace {
 
 .pv-legend {
   position: absolute;
-  top: 70px;
+  top: 88px;
   right: 72px;
   z-index: 930;
   padding: 8px 10px;

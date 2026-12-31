@@ -140,6 +140,14 @@ export function formatPointTitleTime(timeStr: string): string {
   return min === 0 ? base : `${base}${pad(min)}分`;
 }
 
+// 最新点时间标注（参考站：M月d日h时）
+export function formatLastTimeLabel(timeStr: string): string {
+  if (!timeStr) return '';
+  const d = new Date(timeStr);
+  if (Number.isNaN(d.getTime())) return timeStr;
+  return `${d.getMonth() + 1}月${d.getDate()}日${pad(d.getHours())}时`;
+}
+
 // 根据轨迹点重算起止时间
 export function deriveTimes(typhoon: Typhoon): void {
   const times = typhoon.points.map((p) => p.time).filter(Boolean).sort();

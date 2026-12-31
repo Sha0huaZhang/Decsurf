@@ -433,6 +433,24 @@ button.primary:hover {
   background: #1ebcc5;
 }
 
+/* ---------- 放大后的文字标注（风圈名称 / 最新时间，参照参考站） ---------- */
+.tf-windlabel,
+.tf-lasttime {
+  background: transparent;
+  border: none;
+  overflow: visible;
+  white-space: nowrap;
+  font: 10px/1.2 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  color: #fff;
+  text-shadow:
+    #000 1px 0 0,
+    #000 0 1px 0,
+    #000 -1px 0 0,
+    #000 0 -1px 0;
+  pointer-events: none;
+  user-select: none;
+}
+
 /* ---------- 轨迹点右键菜单 ---------- */
 .point-menu {
   position: fixed;

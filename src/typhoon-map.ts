@@ -6,6 +6,7 @@ import {
   intensityOf,
   radiusToText,
   formatPointTitleTime,
+  formatLastTimeLabel,
   TRACK_LINE_STYLE,
 } from './typhoon-model';
 
@@ -97,6 +98,7 @@ export class TyphoonMap {
   private markers: L.Marker[] = [];
   private points: TrackPoint[] = [];
   private yuntuanMarker: L.Marker | null = null;
+  private labelMarkers: Array<{ marker: L.Marker; minZoom: number }> = [];
   private typhoonName = '';
   private popupEl: HTMLDivElement | null = null;
   private popupLatLng: L.LatLng | null = null;
@@ -130,6 +132,7 @@ export class TyphoonMap {
     });
     this.map.on('click', () => this.closePopup());
     this.map.on('move', () => this.positionPopup());
+    this.map.on('zoomend', () => this.updateLabelVisibility());
   }
 
   render(typhoon: Typhoon, selectedIndex: number): void {
@@ -192,6 +195,63 @@ export class TyphoonMap {
 
     // 旋转的台风眼始终固定在最后一个（最新时间）轨迹点
     this.updateYuntuan(points.length ? points.length - 1 : -1);
+
+    this.addPointLabels(lastPoint, points.length);
+  }
+
+  // 放大后显示的文字：风圈名称 + 最新时间（参考站 minZoom 6）
+  private addPointLabels(lastPoint: TrackPoint | undefined, pointCount: number): void {
+    this.labelMarkers = [];
+    if (lastPoint) {
+      const levels: Array<[WindRadius, string]> = [
+        [lastPoint.radius7, '7级风圈'],
+        [lastPoint.radius10, '10级风圈'],
+        [lastPoint.radius12, '12级风圈'],
+      ];
+      for (const [r, text] of levels) {
+        const maxR = Array.isArray(r) ? Math.max(...r) : r;
+        if (!Number.isFinite(maxR) || maxR <= 0) continue;
+        const [northLat, northLng] = destinationPoint(
+          lastPoint.lat,
+          lastPoint.lng,
+          0,
+          Math.min(maxR, 3000),
+        );
+        const marker = L.marker([northLat, northLng], {
+          icon: L.divIcon({
+            className: 'tf-windlabel',
+            html: text,
+            iconSize: [50, 14],
+            iconAnchor: [25, 6],
+          }),
+          interactive: false,
+        }).addTo(this.layerGroup);
+        this.labelMarkers.push({ marker, minZoom: 6 });
+      }
+
+      if (pointCount > 2) {
+        const marker = L.marker([lastPoint.lat, lastPoint.lng], {
+          icon: L.divIcon({
+            className: 'tf-lasttime',
+            html: formatLastTimeLabel(lastPoint.time),
+            iconAnchor: [-20, 6],
+          }),
+          interactive: false,
+          zIndexOffset: 400,
+        }).addTo(this.layerGroup);
+        this.labelMarkers.push({ marker, minZoom: 6 });
+      }
+    }
+    this.updateLabelVisibility();
+  }
+
+  private updateLabelVisibility(): void {
+    const zoom = this.map.getZoom();
+    for (const { marker, minZoom } of this.labelMarkers) {
+      const has = this.layerGroup.hasLayer(marker);
+      if (zoom >= minZoom && !has) this.layerGroup.addLayer(marker);
+      else if (zoom < minZoom && has) this.layerGroup.removeLayer(marker);
+    }
   }
 
   private drawWindCircles(p: TrackPoint): void {

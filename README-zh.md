@@ -27,16 +27,47 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 也可以右键选择「仍要打开」（旧版本的macOS）或在「设置 —— 隐私与安全」滑到底部选择「仍要打开」（较新的macOS）
 
-## 功能
+## 简介
 
-### 1.自定义属于你的台风，随心所欲  
+⚠️下列演示图片**均为虚构**，请注意甄别⚠️ 
+
+**直接参照官方网页代码，还原度接近百分百** 
 
 ![示例图片1](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share1.png)
 
 ![示例图片2](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share2.png)
 
+**数据随心更改，怎么画，你来定**
+
 ![示例图片3](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share3.png)
+
+
+**编辑预览双模式，改完即看**  
+
+(原谅我暂时没拍这张图)  
+
+**自动保存，绝不让每一个记录丢失**  
+
+(原谅我暂时没拍这张图)  
+
+**亲手参与路径图绘制，体验当气象预报员的乐趣**
 
 ![示例图片4](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share4.png)
 
+**强度不合心意？你来决定**
+
 ![示例图片5](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share5.png)
+
+**某个台风让你遗憾？我们改写历史！**  
+
+(原谅我暂时没拍这张图)  
+
+**官方只有西北太平洋？我们带来全球海域！**  
+
+(示例图片6)
+
+**进口台风路径被截断？我们来补全！**  
+
+(原谅我暂时没拍这张图)  
+
+**其他功能，尽在探索！**  

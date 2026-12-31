@@ -76,4 +76,10 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 ![示例图片8](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share8.png)
 
+**想要的路径已被别人编辑好？导入文件，一键预览！**  
+
 **其他功能，尽在探索！**  
+
+## 开发者
+### 技术栈
+使用 **SQL** 管理数据、**TypeScript** 和 **Electron** 渲染图形界面。

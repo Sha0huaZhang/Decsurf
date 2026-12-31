@@ -1041,9 +1041,12 @@ function enterPreview(): void {
   pvList.hidden = false;
   refreshPreviewList();
   refreshPreview();
-  fitPreviewView();
   tmap.map.invalidateSize();
-  window.setTimeout(() => tmap.map.invalidateSize(), 60);
+  fitPreviewView();
+  window.setTimeout(() => {
+    tmap.map.invalidateSize();
+    fitPreviewView();
+  }, 60);
 }
 
 function exitPreview(): void {

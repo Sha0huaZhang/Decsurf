@@ -65,6 +65,42 @@ function formatGridNum(n: number): string {
   return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
 }
 
+interface WarnLine {
+  title: string;
+  color: string;
+  weight: number;
+  opacity: number;
+  dashArray?: number[];
+  points: [number, number][];
+  label: {
+    latlng: [number, number];
+    iconSize: [number, number];
+    iconAnchor: [number, number];
+    minZoom: number;
+  };
+}
+
+// 24/48 小时警戒线（坐标、颜色、虚线取自参考站 warn_line）
+const WARN_LINES: WarnLine[] = [
+  {
+    title: '24小时警戒线',
+    color: 'red',
+    weight: 1,
+    opacity: 0.8,
+    points: [[0, 105], [4.5, 113], [11, 119], [18, 119], [22, 127], [34, 127]],
+    label: { latlng: [28, 127], iconSize: [21, 18], iconAnchor: [6, 20], minZoom: 5 },
+  },
+  {
+    title: '48小时警戒线',
+    color: 'green',
+    weight: 1,
+    opacity: 0.9,
+    dashArray: [8, 2],
+    points: [[0, 105], [0, 120], [15, 132], [34, 132]],
+    label: { latlng: [28, 132], iconSize: [21, 18], iconAnchor: [6, 20], minZoom: 5 },
+  },
+];
+
 type PixelRadii = [number, number, number, number];
 
 interface WindCircleInternals {
@@ -190,10 +226,12 @@ export class TyphoonMap {
   readonly map: L.Map;
   private layerGroup: L.LayerGroup;
   private graticuleLayer: L.LayerGroup;
+  private warnLayer: L.LayerGroup;
   private markers: L.Marker[] = [];
   private points: TrackPoint[] = [];
   private yuntuanMarker: L.Marker | null = null;
-  private labelMarkers: Array<{ marker: L.Marker; minZoom: number }> = [];
+  private labelMarkers: Array<{ marker: L.Marker; minZoom: number; layer: L.LayerGroup }> = [];
+  private staticLabelMarkers: Array<{ marker: L.Marker; minZoom: number; layer: L.LayerGroup }> = [];
   private typhoonName = '';
   private popupEl: HTMLDivElement | null = null;
   private popupLatLng: L.LatLng | null = null;
@@ -223,6 +261,9 @@ export class TyphoonMap {
     this.layerGroup = L.layerGroup().addTo(this.map);
     this.graticuleLayer = L.layerGroup().addTo(this.map);
     this.drawGraticule();
+
+    this.warnLayer = L.layerGroup().addTo(this.map);
+    this.addWarnLines();
 
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       this.options.onMapClick?.(e.latlng);
@@ -324,7 +365,7 @@ export class TyphoonMap {
           }),
           interactive: false,
         }).addTo(this.layerGroup);
-        this.labelMarkers.push({ marker, minZoom: 6 });
+        this.labelMarkers.push({ marker, minZoom: 6, layer: this.layerGroup });
       }
 
       if (pointCount > 2) {
@@ -337,7 +378,7 @@ export class TyphoonMap {
           interactive: false,
           zIndexOffset: 400,
         }).addTo(this.layerGroup);
-        this.labelMarkers.push({ marker, minZoom: 6 });
+        this.labelMarkers.push({ marker, minZoom: 6, layer: this.layerGroup });
       }
     }
     this.updateLabelVisibility();
@@ -345,11 +386,45 @@ export class TyphoonMap {
 
   private updateLabelVisibility(): void {
     const zoom = this.map.getZoom();
-    for (const { marker, minZoom } of this.labelMarkers) {
-      const has = this.layerGroup.hasLayer(marker);
-      if (zoom >= minZoom && !has) this.layerGroup.addLayer(marker);
-      else if (zoom < minZoom && has) this.layerGroup.removeLayer(marker);
+    for (const { marker, minZoom, layer } of [
+      ...this.labelMarkers,
+      ...this.staticLabelMarkers,
+    ]) {
+      const has = layer.hasLayer(marker);
+      if (zoom >= minZoom && !has) layer.addLayer(marker);
+      else if (zoom < minZoom && has) layer.removeLayer(marker);
     }
+  }
+
+  // 24/48 小时警戒线（参照参考站 warn_line）
+  private addWarnLines(): void {
+    for (const line of WARN_LINES) {
+      const path = L.polyline(line.points, {
+        color: line.color,
+        weight: line.weight,
+        opacity: line.opacity,
+        dashArray: line.dashArray ? line.dashArray.join(' ') : undefined,
+        lineCap: line.dashArray ? 'square' : 'round',
+        interactive: false,
+      }).addTo(this.warnLayer);
+      path.bringToBack();
+
+      const marker = L.marker(line.label.latlng, {
+        icon: L.divIcon({
+          className: 'tf-warnlabel',
+          html: `<span style="color:${line.color};font-size:12px">${line.title}</span>`,
+          iconSize: line.label.iconSize,
+          iconAnchor: line.label.iconAnchor,
+        }),
+        interactive: false,
+      }).addTo(this.warnLayer);
+      this.staticLabelMarkers.push({
+        marker,
+        minZoom: line.label.minZoom,
+        layer: this.warnLayer,
+      });
+    }
+    this.updateLabelVisibility();
   }
 
   // 经纬网格（参照参考站 Graticule）

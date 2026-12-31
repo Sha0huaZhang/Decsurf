@@ -464,6 +464,16 @@ button.primary:hover {
   white-space: nowrap;
 }
 
+/* ---------- 24/48 小时警戒线标签 ---------- */
+.leaflet-marker-icon.tf-warnlabel {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tf-warnlabel {
+  white-space: nowrap;
+}
+
 /* ---------- 轨迹点右键菜单 ---------- */
 .point-menu {
   position: fixed;

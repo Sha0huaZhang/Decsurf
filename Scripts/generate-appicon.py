@@ -7,7 +7,8 @@ Usage:
 Writes:
     images/Decsurf-icon-1024.png   squircle master (README logo)
     build/icon.icns                macOS app icon for electron-builder
-    build/icon.png                 1024 master for other platforms
+    build/icon.ico                 Windows app icon for electron-builder
+    build/icon.png                 1024 master for Linux
     public/favicon.png             64px browser favicon
     ios/Decsurf/Assets.xcassets/AppIcon.appiconset/icon-1024.png  iOS 图标（不透明）
 
@@ -30,6 +31,8 @@ DEFAULT_SOURCE = os.path.join(REPO_ROOT, "images", "Decsurf-logo.png")
 README_ICON = os.path.join(REPO_ROOT, "images", "Decsurf-icon-1024.png")
 BUILD_DIR = os.path.join(REPO_ROOT, "build")
 FAVICON = os.path.join(REPO_ROOT, "public", "favicon.png")
+ICO = os.path.join(BUILD_DIR, "icon.ico")
+ICO_SIZES = [(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)]
 IOS_ICON = os.path.join(
     REPO_ROOT, "ios", "Decsurf", "Assets.xcassets", "AppIcon.appiconset", "icon-1024.png"
 )
@@ -174,6 +177,9 @@ def main():
     print(f"{os.path.join(BUILD_DIR, 'icon.png')}: {MASTER}x{MASTER}")
     write_icns(master)
     print(f"{os.path.join(BUILD_DIR, 'icon.icns')}: iconset generated")
+
+    premultiplied_resize(master, 256).save(ICO, sizes=ICO_SIZES)
+    print(f"{ICO}: {'/'.join(str(s[0]) for s in ICO_SIZES)}")
 
     premultiplied_resize(master, 64).save(FAVICON)
     print(f"{FAVICON}: 64x64")

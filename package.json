@@ -9,14 +9,19 @@
     "typecheck": "tsc --noEmit",
     "app": "npm run build && electron .",
     "app:dist": "npm run build && electron-builder --mac dir",
-    "icon": "python3 Scripts/generate-appicon.py"
+    "icon": "python3 Scripts/generate-appicon.py",
+    "app:win": "npm run build && electron-builder --win nsis zip",
+    "app:linux": "npm run build && electron-builder --linux AppImage deb"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sha0huaZhang/Decsurf.git"
   },
   "keywords": [],
-  "author": "Sha0huaZhang",
+  "author": {
+    "name": "Sha0huaZhang",
+    "email": "228165006+Sha0huaZhang@users.noreply.github.com"
+  },
   "license": "ISC",
   "type": "module",
   "bugs": {
@@ -51,7 +56,8 @@
     ],
     "mac": {
       "target": [
-        "dir"
+        "dir",
+        "zip"
       ],
       "category": "public.app-category.weather",
       "identity": null,
@@ -60,16 +66,24 @@
     },
     "win": {
       "target": [
-        "dir"
+        "nsis",
+        "zip"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "linux": {
       "target": [
-        "dir"
+        "AppImage",
+        "deb"
       ],
       "category": "Science",
       "icon": "build/icon.png"
-    }
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}"
   }
 }

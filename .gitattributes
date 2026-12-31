@@ -1,0 +1,26 @@
+# 换行符一律 LF：仓库里存 LF，Windows 上检出也用 LF，别把 CRLF 混进来
+* text=auto eol=lf
+
+# 脚本文件必须 LF，否则在 Linux / macOS 上跑不起来
+*.sh text eol=lf
+*.cjs text eol=lf
+
+# 二进制文件，别做行尾转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.tif binary
+*.tiff binary
+*.woff2 binary
+*.wasm binary
+*.ipa binary
+*.tipa binary
+*.dmg binary
+*.exe binary
+*.deb binary
+*.AppImage binary
+*.zip binary

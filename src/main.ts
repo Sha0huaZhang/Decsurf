@@ -1107,27 +1107,33 @@ splitterEl.addEventListener('dblclick', () => {
 // ---------- 预览模式 ----------
 const pvUi = $<HTMLDivElement>('#preview-ui');
 const pvTitle = $<HTMLDivElement>('#pv-title');
+const pvDateY = $<HTMLInputElement>('#pv-date-y');
 const pvDateM = $<HTMLInputElement>('#pv-date-m');
 const pvDateD = $<HTMLInputElement>('#pv-date-d');
 
-// 月份/日期输入（'MM-DD'）；年份不输入，取每个台风编号的前四位
+// 预览的日期过滤是年/月/日全手填：模拟台风本来就不在现实日期上，年份不能从编号推
 function clearDateInputs(): void {
+  pvDateY.value = '';
   pvDateM.value = '';
   pvDateD.value = '';
 }
 
 function readDateInputs(): string {
+  const y = pvDateY.value.trim();
   const m = pvDateM.value.trim();
   const d = pvDateD.value.trim();
-  if (!m || !d) return '';
+  if (!y || !m || !d) return '';
+  if (!/^\d{4}$/.test(y)) return '';
   const mi = Number(m);
   const di = Number(d);
   if (!Number.isInteger(mi) || mi < 1 || mi > 12) return '';
   if (!Number.isInteger(di) || di < 1 || di > 31) return '';
-  const dt = new Date(2000, mi - 1, di);
-  if (dt.getMonth() !== mi - 1 || dt.getDate() !== di) return '';
+  const dt = new Date(Number(y), mi - 1, di);
+  if (dt.getFullYear() !== Number(y) || dt.getMonth() !== mi - 1 || dt.getDate() !== di) {
+    return '';
+  }
   const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${p2(mi)}-${p2(di)}`;
+  return `${y}-${p2(mi)}-${p2(di)}`;
 }
 
 function onDateInput(): void {
@@ -1145,14 +1151,11 @@ pvLegend.innerHTML = INTENSITY_LEVELS.map(
 
 function filterByPreviewDate(t: Typhoon): Typhoon {
   if (!previewDate) return t;
-  const year = typhoonYear(t.tfbh);
-  const cutoff = `${year != null ? `${year}-` : ''}${previewDate}T23:59`;
-  // 没有合法编号时退化成只比月-日
-  const stamp = (time: string): string => (year != null ? time : time.slice(5));
+  const cutoff = `${previewDate}T23:59`;
   return {
     ...t,
-    points: t.points.filter((p) => !p.time || stamp(p.time) <= cutoff),
-    land: (t.land ?? []).filter((l) => !l.land_time || stamp(l.land_time) <= cutoff),
+    points: t.points.filter((p) => !p.time || p.time <= cutoff),
+    land: (t.land ?? []).filter((l) => !l.land_time || l.land_time <= cutoff),
   };
 }
 
@@ -1332,15 +1335,10 @@ pvYearSelect.addEventListener('change', () => {
   previewYear = pvYearSelect.value;
   refreshPreviewList();
 });
-for (const el of [pvDateM, pvDateD]) {
+for (const el of [pvDateY, pvDateM, pvDateD]) {
   el.addEventListener('input', onDateInput);
   el.addEventListener('change', onDateInput);
 }
-$<HTMLButtonElement>('#pv-date-clear').addEventListener('click', () => {
-  previewDate = '';
-  clearDateInputs();
-  refreshPreview();
-});
 
 $<HTMLDivElement>('.pv-toolbar').addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('button[data-pv]');

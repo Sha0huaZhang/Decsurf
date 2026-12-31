@@ -46,6 +46,34 @@ export function newPoint(overrides: Partial<TrackPoint> = {}): TrackPoint {
   };
 }
 
+// 从导入的 JSON 中取出台风条目：支持单个台风、台风数组、台风包 { typhoons: [...] }
+export function extractTyphoonEntries(raw: unknown): unknown[] {
+  if (Array.isArray(raw)) return raw;
+  if (raw && typeof raw === 'object') {
+    const box = raw as { typhoons?: unknown; points?: unknown; tfbh?: unknown };
+    if (Array.isArray(box.typhoons)) return box.typhoons;
+    if (Array.isArray(box.points) || typeof box.tfbh === 'string') return [raw];
+  }
+  throw new Error('不是有效的台风 JSON');
+}
+
+// 分享用的 JSON 台风包（同时兼容单个台风 / 台风数组）
+export const TYPHOON_PACKAGE_FORMAT = 'decsurf-typhoons';
+
+export function makeTyphoonPackage(typhoons: Typhoon[]): {
+  format: string;
+  version: number;
+  exportedAt: string;
+  typhoons: Typhoon[];
+} {
+  return {
+    format: TYPHOON_PACKAGE_FORMAT,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    typhoons,
+  };
+}
+
 export function newTyphoon(overrides: Partial<Typhoon> = {}): Typhoon {
   return {
     tfbh: '',

@@ -8,11 +8,13 @@ import {
   clampField,
   clampRadiusValue,
   deriveTimes,
+  extractTyphoonEntries,
   newPoint,
   newTyphoon,
   normalizeTfbh,
   nowLocalInput,
   latestForecastByAgency,
+  makeTyphoonPackage,
   parseRadiusInput,
   trackIntervalHours,
 } from './typhoon-model';
@@ -715,38 +717,90 @@ $<HTMLButtonElement>('#btn-clear').addEventListener('click', () => {
   refreshAll();
 });
 
-$<HTMLButtonElement>('#btn-export').addEventListener('click', () => {
-  deriveTimes(typhoon);
-  for (const p of typhoon.points) {
-    for (const f of NUM_FIELDS) p[f] = clampField(f, p[f]);
-    for (const f of RADIUS_FIELDS) p[f] = clampRadiusValue(f, p[f]);
-  }
-  const blob = new Blob([JSON.stringify(typhoon, null, 2)], { type: 'application/json' });
+function downloadJson(data: unknown, filename: string): void {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${typhoon.tfbh || 'typhoon'}_${typhoon.name || 'track'}.json`;
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+function prepareForExport(t: Typhoon): Typhoon {
+  deriveTimes(t);
+  for (const p of t.points) {
+    for (const f of NUM_FIELDS) p[f] = clampField(f, p[f]);
+    for (const f of RADIUS_FIELDS) p[f] = clampRadiusValue(f, p[f]);
+  }
+  return t;
+}
+
+$<HTMLButtonElement>('#btn-export').addEventListener('click', () => {
+  prepareForExport(typhoon);
+  downloadJson(typhoon, `${typhoon.tfbh || 'typhoon'}_${typhoon.name || 'track'}.json`);
 });
+
+$<HTMLButtonElement>('#btn-export-all').addEventListener('click', () => {
+  if (!db) return;
+  const all = db
+    .listTyphoons()
+    .map((s) => db?.getTyphoon(s.id))
+    .filter((t): t is Typhoon => !!t)
+    .map(prepareForExport);
+  downloadJson(makeTyphoonPackage(all), `decsurf_typhoons_${all.length}.json`);
+});
+
+// 支持的导入格式：单个台风对象、台风数组、台风包 { format, typhoons: [...] }
+function parseTyphoonPayload(raw: unknown): Typhoon[] {
+  return extractTyphoonEntries(raw).map((r) => normalizeTyphoon(r));
+}
 
 const fileInput = $<HTMLInputElement>('#file-import');
 $<HTMLButtonElement>('#btn-import').addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', async () => {
-  const file = fileInput.files?.[0];
-  if (!file) return;
-  try {
-    const imported = normalizeTyphoon(JSON.parse(await file.text()));
-    if (db) {
-      const id = db.createTyphoon(imported);
-      await db.flush();
-      refreshTyphoonSelect();
-      loadTyphoon(id);
-    }
-  } catch {
-    alert('导入失败：不是有效的台风 JSON 文件');
-  }
+  const files = [...(fileInput.files ?? [])];
   fileInput.value = '';
+  if (!files.length || !db) return;
+
+  const imported: Typhoon[] = [];
+  const failed: string[] = [];
+  for (const file of files) {
+    try {
+      imported.push(...parseTyphoonPayload(JSON.parse(await file.text())));
+    } catch {
+      failed.push(file.name);
+    }
+  }
+  if (failed.length) alert(`以下文件导入失败（不是有效的台风 JSON）：\n${failed.join('\n')}`);
+  if (!imported.length) return;
+
+  const existing = db.listTyphoons();
+  let lastId = 0;
+  let overwritten = 0;
+  let created = 0;
+  for (const t of imported) {
+    const dup = t.tfbh ? existing.find((e) => e.tfbh === t.tfbh) : undefined;
+    if (dup) {
+      const yes = confirm(
+        `已存在编号 ${t.tfbh} 的台风「${dup.name}」。\n确定：用导入的文件覆盖它\n取消：另存为新台风`,
+      );
+      if (yes) {
+        db.saveTyphoon(dup.id, t);
+        lastId = dup.id;
+        overwritten += 1;
+        continue;
+      }
+    }
+    const id = db.createTyphoon(t);
+    existing.push({ id, tfbh: t.tfbh, name: t.name, ename: t.ename });
+    lastId = id;
+    created += 1;
+  }
+  await db.flush();
+  refreshTyphoonSelect();
+  if (lastId) loadTyphoon(lastId);
+  alert(`导入完成：新增 ${created} 个，覆盖 ${overwritten} 个。`);
 });
 
 // ---------- 中间分隔条拖动调整比例 ----------

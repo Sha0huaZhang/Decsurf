@@ -4,6 +4,7 @@ import {
   INTENSITY_LEVELS,
   SAMPLE_TYPHOON,
   addHours,
+  clampField,
   deriveTimes,
   newPoint,
   newTyphoon,
@@ -22,6 +23,16 @@ const $ = <T extends HTMLElement>(sel: string): T => {
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
+const NUM_FIELDS = [
+  'lng', 'lat', 'pressure', 'speed', 'power', 'radius7', 'radius10', 'radius12',
+] as const;
+
+function sanitizePoint(raw: Partial<TrackPoint>): TrackPoint {
+  const p = newPoint(raw);
+  for (const f of NUM_FIELDS) p[f] = clampField(f, Number(p[f]));
+  return p;
+}
+
 // 东经为正/西经为负，规范到 [-180,180]；北纬为正/南纬为负，规范到 [-90,90]
 function normalizeLng(lng: number): number {
   let x = ((((lng + 180) % 360) + 360) % 360) - 180;
@@ -38,7 +49,7 @@ function normalizeTyphoon(raw: unknown): Typhoon {
   if (!raw || typeof raw !== 'object') return newTyphoon();
   const r = raw as Partial<Typhoon>;
   const points = Array.isArray(r.points)
-    ? r.points.map((p) => newPoint(p as Partial<TrackPoint>))
+    ? r.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
     : [];
   return newTyphoon({
     tfbh: typeof r.tfbh === 'string' ? r.tfbh : '',
@@ -89,7 +100,8 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
 
 // ---------- 表格 ----------
 const table = new TableEditor($<HTMLTableSectionElement>('#track-tbody'), {
-  onChange: (i, field, value) => onCellChange(i, field, value),
+  onChange: (i, field, value) => onCellChange(i, field, value, false),
+  onCommit: (i, field, value) => onCellChange(i, field, value, true),
   onSelect: (i) => selectPoint(i),
   onDelete: (i) => deletePoint(i),
 });
@@ -101,14 +113,16 @@ function selectPoint(index: number): void {
   tmap.setSelected(index);
 }
 
-function onCellChange(index: number, field: PointField, value: PointValue): void {
+function onCellChange(index: number, field: PointField, value: PointValue, commit: boolean): void {
   const p = typhoon.points[index];
   if (!p) return;
-  let v = value;
-  if (field === 'lng' && typeof v === 'number') v = Math.max(-180, Math.min(180, round3(v)));
-  if (field === 'lat' && typeof v === 'number') v = Math.max(-90, Math.min(90, round3(v)));
+  let v: PointValue = value;
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v)) return;
+    if (commit) v = clampField(field, round3(v));
+  }
   (p as unknown as Record<string, unknown>)[field] = v;
-  if (v !== value) table.syncRow(index, p);
+  if (commit) table.syncRow(index, p);
   deriveTimes(typhoon);
   refreshMap();
   updateStatus();
@@ -215,6 +229,9 @@ $<HTMLButtonElement>('#btn-clear').addEventListener('click', () => {
 
 $<HTMLButtonElement>('#btn-export').addEventListener('click', () => {
   deriveTimes(typhoon);
+  for (const p of typhoon.points) {
+    for (const f of NUM_FIELDS) p[f] = clampField(f, p[f]);
+  }
   const blob = new Blob([JSON.stringify(typhoon, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

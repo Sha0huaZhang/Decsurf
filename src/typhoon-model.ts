@@ -49,6 +49,24 @@ export function newTyphoon(overrides: Partial<Typhoon> = {}): Typhoon {
   };
 }
 
+// 各数值字段的合理区间，用于防止极端/非有限值破坏渲染
+export const FIELD_LIMITS: Partial<Record<keyof TrackPoint, [number, number]>> = {
+  lng: [-180, 180],
+  lat: [-90, 90],
+  pressure: [500, 1100],
+  speed: [0, 150],
+  power: [0, 17],
+  radius7: [0, 2000],
+  radius10: [0, 1000],
+  radius12: [0, 500],
+};
+
+export function clampField(field: keyof TrackPoint, value: number): number {
+  const v = Number.isFinite(value) ? value : 0;
+  const lim = FIELD_LIMITS[field];
+  return lim ? Math.max(lim[0], Math.min(lim[1], v)) : v;
+}
+
 /* ---------- 时间工具（本地时间字符串 YYYY-MM-DDTHH:MM） ---------- */
 
 const pad = (n: number) => String(n).padStart(2, '0');

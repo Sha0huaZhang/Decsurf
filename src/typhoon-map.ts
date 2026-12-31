@@ -101,9 +101,9 @@ export class TyphoonMap {
       [p.radius12, 'red', 0.4, 0.05],
     ];
     for (const [radius, color, opacity, fillOpacity] of circles) {
-      if (radius <= 0) continue;
+      if (!Number.isFinite(radius) || radius <= 0) continue;
       L.circle([p.lat, p.lng], {
-        radius: radius * 1000,
+        radius: Math.min(radius, 3000) * 1000,
         color,
         weight: 1,
         opacity,

@@ -6,6 +6,7 @@ export type PointValue = TrackPoint[PointField];
 
 export interface TableCallbacks {
   onChange: (index: number, field: PointField, value: PointValue) => void;
+  onCommit: (index: number, field: PointField, value: PointValue) => void;
   onSelect: (index: number) => void;
   onDelete: (index: number) => void;
 }
@@ -19,8 +20,8 @@ export class TableEditor {
     private readonly tbody: HTMLTableSectionElement,
     private readonly cb: TableCallbacks,
   ) {
-    tbody.addEventListener('input', (e) => this.handleEdit(e));
-    tbody.addEventListener('change', (e) => this.handleEdit(e));
+    tbody.addEventListener('input', (e) => this.handleEdit(e, false));
+    tbody.addEventListener('change', (e) => this.handleEdit(e, true));
     tbody.addEventListener('click', (e) => this.handleClick(e));
   }
 
@@ -50,7 +51,7 @@ export class TableEditor {
     </tr>`;
   }
 
-  private handleEdit(e: Event): void {
+  private handleEdit(e: Event, commit: boolean): void {
     const target = e.target as HTMLElement | null;
     if (!target) return;
     const field = target.getAttribute('data-field') as PointField | null;
@@ -59,16 +60,20 @@ export class TableEditor {
     const index = Number(tr?.getAttribute('data-index'));
     if (Number.isNaN(index)) return;
 
+    const emit = (value: PointValue): void => {
+      (commit ? this.cb.onCommit : this.cb.onChange)(index, field, value);
+    };
+
     if (target instanceof HTMLInputElement) {
       if (NUMBER_FIELDS.has(field)) {
         const num = target.value === '' ? 0 : Number(target.value);
-        if (Number.isNaN(num)) return;
-        this.cb.onChange(index, field, num);
+        if (!Number.isFinite(num)) return;
+        emit(num);
       } else {
-        this.cb.onChange(index, field, target.value);
+        emit(target.value);
       }
     } else if (target instanceof HTMLSelectElement) {
-      this.cb.onChange(index, field, target.value as IntensityId);
+      emit(target.value as IntensityId);
     }
   }
 

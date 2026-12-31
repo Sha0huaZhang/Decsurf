@@ -1221,7 +1221,10 @@ function refreshPreviewList(): void {
     pvYearSelect.value = previewYear;
   }
 
-  const rows = list.filter((t) => !previewYear || (t.tfbh || '').slice(0, 4) === previewYear);
+  const rows = list
+    .filter((t) => !previewYear || (t.tfbh || '').slice(0, 4) === previewYear)
+    // 倒序：编号大的在上（新台风靠前），编号相同按创建先后倒序
+    .sort((a, b) => (b.tfbh || '').localeCompare(a.tfbh || '') || b.id - a.id);
   pvListTbody.replaceChildren(
     ...rows.map((t) => {
       const tr = document.createElement('tr');

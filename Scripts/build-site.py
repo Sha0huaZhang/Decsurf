@@ -42,7 +42,7 @@ PAGE = r"""<!DOCTYPE html>
   --accent-2: #8FC2FF;
   --code-bg: #072A56;
   --radius: 18px;
-  --column: 1560px;
+  --column: 1320px;
   --mono: "ui-monospace", "SF Mono", "Monaco", "Menlo", "Consolas", monospace;
 }
 * { box-sizing: border-box; }

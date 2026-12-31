@@ -75,4 +75,10 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 ![Example Image 8](./share/share8.png)
 
+**The track you want is already edited by someone else? Import the file, preview in one click!**
+
 **More features, just go explore!**
+
+## Developer
+### Tech Stack
+Uses **SQL** to manage data, **TypeScript** and **Electron** to render the graphical interface.

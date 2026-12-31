@@ -158,7 +158,7 @@ img { max-width: 100%; }
   margin-bottom: 34px;
 }
 .hero__logo {
-  width: clamp(72px, 9vw, 130px);
+  width: clamp(80px, 10vw, 150px);
   height: auto;
   display: block;
   animation: float 7s ease-in-out infinite alternate;
@@ -169,7 +169,7 @@ img { max-width: 100%; }
 }
 .hero__title {
   margin: 0;
-  font-size: clamp(2.8rem, 6.4vw, 5.4rem);
+  font-size: clamp(3rem, 7.4vw, 6.4rem);
   font-weight: 650;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -178,7 +178,7 @@ img { max-width: 100%; }
 .tagline {
   margin: 0 auto;
   max-width: 30em;
-  font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+  font-size: clamp(1.2rem, 2.2vw, 1.85rem);
   color: #CFE2F6;
 }
 .hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 24px; align-items: center; }
@@ -186,12 +186,12 @@ img { max-width: 100%; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 15px 34px;
+  padding: 17px 40px;
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
   font-weight: 650;
-  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
   text-decoration: none;
   transition: background-color 0.18s ease, transform 0.18s ease;
 }
@@ -200,13 +200,13 @@ img { max-width: 100%; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 26px;
+  padding: 16px 32px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: transparent;
   color: var(--ink);
   font-weight: 600;
-  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
   text-decoration: none;
   transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
@@ -216,11 +216,11 @@ img { max-width: 100%; }
   flex-wrap: wrap;
   gap: 10px 26px;
   align-self: center;
-  padding: 12px 28px;
+  padding: 14px 34px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
-  font-size: clamp(0.9rem, 1vw, 1.02rem);
+  font-size: clamp(0.95rem, 1.15vw, 1.15rem);
   color: var(--muted);
 }
 .version-block > div { display: flex; flex-wrap: wrap; gap: 10px 26px; }
@@ -600,6 +600,9 @@ def main() -> None:
         f.write(html)
     with open(os.path.join(out, "CNAME"), "w", encoding="utf-8") as f:
         f.write(args.domain + "\n")
+    # 纯静态站点，跳过 Jekyll 处理
+    with open(os.path.join(out, ".nojekyll"), "w", encoding="utf-8") as f:
+        f.write("")
 
     # 页面用到的图片：icon + share/ 下的截图
     images = os.path.join(out, "images")

@@ -838,17 +838,20 @@ body.preview-mode .workspace {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
+/* 参照参考站 .typhoon-TitleName-mobile */
 .pv-title {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 940;
-  font-size: 20px;
-  font-weight: bold;
-  color: #ff1a1a;
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 1px 1px 2px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
+  font: 18px/1.5 'Helvetica Neue', Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  letter-spacing: 3px;
+  text-align: center;
+  color: #ff0000;
+  text-shadow: #ffffff 1px 0 0, #ffffff 0 1px 0, #ffffff -1px 0 0, #ffffff 0 -1px 0;
   pointer-events: none;
 }
 

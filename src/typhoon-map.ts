@@ -293,7 +293,7 @@ export class TyphoonMap {
     this.map.on('moveend', () => this.drawGraticule());
   }
 
-  render(typhoon: Typhoon, selectedIndex: number): void {
+  render(typhoon: Typhoon, selectedIndex: number, editable = true): void {
     this.closePopup();
     this.layerGroup.clearLayers();
     this.forecastLayer.clearLayers();
@@ -321,7 +321,7 @@ export class TyphoonMap {
     points.forEach((p, i) => {
       const level = intensityOf(p.strong);
       const marker = L.marker([p.lat, p.lng], {
-        draggable: true,
+        draggable: editable,
         icon: L.divIcon({
           className: 'tf-marker',
           html: `<span class="tf-dot" style="background:${level.color}"></span>`,

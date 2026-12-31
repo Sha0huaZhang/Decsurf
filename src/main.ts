@@ -102,6 +102,11 @@ let typhoon: Typhoon = newTyphoon();
 let currentId = -1;
 let selectedIndex = -1;
 let activeForecastSets: string | null = null;
+let previewMode = false;
+let previewTyphoon: Typhoon = newTyphoon();
+let previewTyphoonId = -1;
+let previewDate = '';
+let previewYear = '';
 
 let flushTimer: number | null = null;
 function scheduleFlush(): void {
@@ -133,10 +138,17 @@ function loadLegacy(): Typhoon | null {
 
 // ---------- 地图 ----------
 const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
-  onMapClick: (latlng) => addPointAt(latlng.lat, latlng.lng),
-  onPointSelect: (i) => selectPoint(i),
-  onPointContextMenu: (i, x, y) => showPointMenu(i, x, y),
+  onMapClick: (latlng) => {
+    if (!previewMode) addPointAt(latlng.lat, latlng.lng);
+  },
+  onPointSelect: (i) => {
+    if (!previewMode) selectPoint(i);
+  },
+  onPointContextMenu: (i, x, y) => {
+    if (!previewMode) showPointMenu(i, x, y);
+  },
   onPointDragEnd: (i, latlng) => {
+    if (previewMode) return;
     const p = typhoon.points[i];
     if (!p) return;
     p.lng = normalizeLng(latlng.lng);
@@ -330,6 +342,7 @@ document.addEventListener('keydown', (e) => {
     hidePointMenu();
     return;
   }
+  if (previewMode) return;
   if (e.key !== 'Backspace' && e.key !== 'Delete') return;
   if (selectedIndex < 0) return;
   const el = document.activeElement as HTMLElement | null;
@@ -686,6 +699,185 @@ splitterEl.addEventListener('dblclick', () => {
     localStorage.setItem(RATIO_KEY, String(panelRatio));
   } catch {
     /* ignore */
+  }
+});
+
+// ---------- 预览模式 ----------
+const pvUi = $<HTMLDivElement>('#preview-ui');
+const pvTitle = $<HTMLDivElement>('#pv-title');
+const pvDateInput = $<HTMLInputElement>('#pv-date');
+const pvYearSelect = $<HTMLSelectElement>('#pv-year');
+const pvListTbody = $<HTMLTableSectionElement>('#pv-list-tbody');
+const pvList = $<HTMLDivElement>('#pv-list');
+const pvLegend = $<HTMLDivElement>('#pv-legend');
+
+pvLegend.innerHTML = INTENSITY_LEVELS.map(
+  (l) => `<span class="legend-item"><i style="background:${l.color}"></i>${l.label}</span>`,
+).join('');
+
+function previewFilteredTyphoon(): Typhoon {
+  if (!previewDate) return previewTyphoon;
+  const cutoff = `${previewDate}T23:59`;
+  return {
+    ...previewTyphoon,
+    points: previewTyphoon.points.filter((p) => !p.time || p.time <= cutoff),
+  };
+}
+
+function refreshPreview(): void {
+  const shown = previewFilteredTyphoon();
+  tmap.render(shown, -1, false);
+  const last = shown.points[shown.points.length - 1];
+  const power = last ? (last.power > 17 ? '17级以上' : `${last.power}级`) : '';
+  pvTitle.textContent =
+    `${previewTyphoon.tfbh || ''}${previewTyphoon.name || ''}` + (power ? `(风力${power})` : '');
+  pvTitle.hidden = !pvTitle.textContent;
+}
+
+function refreshPreviewList(): void {
+  if (!db) return;
+  const list = db.listTyphoons();
+  const years = Array.from(
+    new Set(
+      list
+        .map((t) => (t.tfbh || '').slice(0, 4))
+        .filter((y) => /^\d{4}$/.test(y)),
+    ),
+  )
+    .sort()
+    .reverse();
+
+  if (!previewYear) {
+    const cy = (previewTyphoon.tfbh || '').slice(0, 4);
+    previewYear = years.includes(cy) ? cy : years[0] ?? '';
+  }
+
+  if (years.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '全部';
+    pvYearSelect.replaceChildren(opt);
+    previewYear = '';
+  } else {
+    pvYearSelect.replaceChildren(
+      ...years.map((y) => {
+        const o = document.createElement('option');
+        o.value = y;
+        o.textContent = y;
+        return o;
+      }),
+    );
+    pvYearSelect.value = previewYear;
+  }
+
+  const rows = list.filter((t) => !previewYear || (t.tfbh || '').slice(0, 4) === previewYear);
+  pvListTbody.replaceChildren(
+    ...rows.map((t) => {
+      const tr = document.createElement('tr');
+      const td0 = document.createElement('td');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = t.id === previewTyphoonId;
+      cb.addEventListener('change', () => loadPreviewTyphoon(t.id));
+      td0.appendChild(cb);
+      const td1 = document.createElement('td');
+      td1.textContent = t.tfbh;
+      const td2 = document.createElement('td');
+      td2.textContent = t.name;
+      const td3 = document.createElement('td');
+      td3.textContent = t.ename;
+      tr.append(td0, td1, td2, td3);
+      tr.addEventListener('click', (ev) => {
+        if (ev.target !== cb) loadPreviewTyphoon(t.id);
+      });
+      return tr;
+    }),
+  );
+}
+
+function fitPreviewView(): void {
+  const pts = previewTyphoon.points;
+  if (pts.length === 0) return;
+  if (pts.length === 1) {
+    tmap.map.setView([pts[0].lat, pts[0].lng], 7);
+    return;
+  }
+  tmap.map.fitBounds(
+    pts.map((p) => [p.lat, p.lng] as [number, number]),
+    { padding: [60, 60], maxZoom: 6 },
+  );
+}
+
+function loadPreviewTyphoon(id: number): void {
+  if (!db) return;
+  const t = db.getTyphoon(id);
+  if (!t) return;
+  previewTyphoon = normalizeTyphoon(t);
+  previewTyphoonId = id;
+  previewDate = '';
+  pvDateInput.value = '';
+  previewYear = (previewTyphoon.tfbh || '').slice(0, 4);
+  refreshPreviewList();
+  refreshPreview();
+  fitPreviewView();
+}
+
+function enterPreview(): void {
+  if (!db) return;
+  previewMode = true;
+  document.body.classList.add('preview-mode');
+  pvUi.hidden = false;
+  previewDate = '';
+  pvDateInput.value = '';
+  previewYear = '';
+  previewTyphoonId = currentId;
+  const t = currentId >= 0 ? db.getTyphoon(currentId) : null;
+  previewTyphoon = normalizeTyphoon(t ?? newTyphoon());
+  pvList.hidden = false;
+  refreshPreviewList();
+  refreshPreview();
+  fitPreviewView();
+  tmap.map.invalidateSize();
+  window.setTimeout(() => tmap.map.invalidateSize(), 60);
+}
+
+function exitPreview(): void {
+  previewMode = false;
+  document.body.classList.remove('preview-mode');
+  pvUi.hidden = true;
+  tmap.map.invalidateSize();
+  refreshAll();
+}
+
+$<HTMLButtonElement>('#btn-toggle-preview').addEventListener('click', () => enterPreview());
+$<HTMLButtonElement>('#pv-exit').addEventListener('click', () => exitPreview());
+$<HTMLButtonElement>('#pv-list-close').addEventListener('click', () => {
+  pvList.hidden = true;
+});
+pvYearSelect.addEventListener('change', () => {
+  previewYear = pvYearSelect.value;
+  refreshPreviewList();
+});
+pvDateInput.addEventListener('change', () => {
+  previewDate = pvDateInput.value;
+  refreshPreview();
+});
+$<HTMLButtonElement>('#pv-date-clear').addEventListener('click', () => {
+  previewDate = '';
+  pvDateInput.value = '';
+  refreshPreview();
+});
+
+$<HTMLDivElement>('.pv-toolbar').addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('button[data-pv]');
+  if (!btn) return;
+  const action = btn.getAttribute('data-pv');
+  if (action === 'history') {
+    pvList.hidden = !pvList.hidden;
+  } else if (action === 'legend') {
+    pvLegend.hidden = !pvLegend.hidden;
+  } else {
+    alert('预览模式暂未实现该功能：' + btn.textContent);
   }
 });
 

@@ -654,6 +654,217 @@ button.primary:hover {
   color: var(--muted);
 }
 
+/* ---------- 预览模式 ---------- */
+body.preview-mode .topbar,
+body.preview-mode .panel,
+body.preview-mode .splitter {
+  display: none;
+}
+
+body.preview-mode .workspace {
+  flex-direction: row;
+}
+
+.preview-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+}
+
+.preview-ui[hidden] {
+  display: none;
+}
+
+.preview-ui > * {
+  pointer-events: auto;
+}
+
+.pv-exit {
+  position: absolute;
+  top: 10px;
+  left: 56px;
+  z-index: 950;
+  padding: 5px 10px;
+  font-size: 13px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.pv-title {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 940;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ff1a1a;
+  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 1px 1px 2px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pv-toolbar {
+  position: absolute;
+  top: 70px;
+  right: 10px;
+  z-index: 930;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pv-toolbar button {
+  width: 52px;
+  padding: 8px 0;
+  font-size: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  background: rgba(60, 70, 85, 0.72);
+  color: #fff;
+}
+
+.pv-toolbar button:hover {
+  background: rgba(40, 50, 65, 0.85);
+}
+
+.pv-date {
+  position: absolute;
+  top: 10px;
+  right: 70px;
+  z-index: 940;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 8px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.pv-date input {
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.pv-date button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+
+.pv-legend {
+  position: absolute;
+  top: 70px;
+  right: 72px;
+  z-index: 930;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #334155;
+}
+
+.pv-legend[hidden] {
+  display: none;
+}
+
+.pv-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 920;
+  max-height: 46%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.pv-list[hidden] {
+  display: none;
+}
+
+.pv-list-head {
+  position: relative;
+  padding: 8px 12px;
+  text-align: center;
+  font-size: 16px;
+  color: #fff;
+  background: #2b8ae6;
+}
+
+.pv-list-head button {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  padding: 0 6px;
+}
+
+.pv-list-year {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #334155;
+}
+
+.pv-list-year select {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+.pv-list-body {
+  flex: 1;
+  overflow: auto;
+}
+
+.pv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pv-table th {
+  background: #7fd0f5;
+  color: #0f172a;
+  font-weight: 600;
+  padding: 6px 8px;
+  border: 1px solid #dbeafe;
+}
+
+.pv-table td {
+  text-align: center;
+  padding: 7px 8px;
+  border: 1px solid #dbeafe;
+}
+
+.pv-table tbody tr {
+  cursor: pointer;
+}
+
+.pv-table tbody tr:hover {
+  background: #f0f9ff;
+}
+
 /* 手机竖屏：编辑在上、地图在下（桌面默认左右分栏） */
 @media (max-width: 520px) {
   .workspace {

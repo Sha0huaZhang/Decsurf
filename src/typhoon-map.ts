@@ -83,6 +83,15 @@ interface WarnLine {
 // 24/48 小时警戒线（坐标、颜色、虚线取自参考站 warn_line）
 const WARN_LINES: WarnLine[] = [
   {
+    title: '热带气旋警戒线',
+    color: '#FF7F50',
+    weight: 1,
+    opacity: 0.9,
+    dashArray: [8, 2],
+    points: [[30, 110], [18.3, 110], [18.3, 120], [20, 125], [25, 130], [30, 130], [30, 110]],
+    label: { latlng: [29, 130], iconSize: [21, 21], iconAnchor: [6, 20], minZoom: 5 },
+  },
+  {
     title: '24小时警戒线',
     color: 'red',
     weight: 1,

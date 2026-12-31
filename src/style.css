@@ -470,8 +470,10 @@ button.primary:hover {
   pointer-events: none;
 }
 
+/* 窄容器（21px）让文字自动换行成竖排，和官方一致 */
 .tf-warnlabel {
-  white-space: nowrap;
+  line-height: 1.2;
+  word-break: break-all;
 }
 
 /* ---------- 轨迹点右键菜单 ---------- */

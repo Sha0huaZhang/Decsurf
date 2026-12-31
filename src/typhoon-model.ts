@@ -144,6 +144,31 @@ export const FIELD_LIMITS: Partial<Record<keyof TrackPoint, [number, number]>> =
   radius12: [0, 500],
 };
 
+// 由风速(m/s)推断风力等级（国标 GB/T 28591，0~17 级）
+const POWER_BANDS = [
+  0.3, 1.6, 3.4, 5.5, 8.0, 10.8, 13.9, 17.2, 20.8, 24.5, 28.5, 32.7, 37.0, 41.5, 46.2, 51.0,
+  56.1,
+];
+export function powerFromSpeed(speed: number): number {
+  if (!Number.isFinite(speed) || speed <= 0) return 0;
+  let level = 0;
+  for (const band of POWER_BANDS) {
+    if (speed >= band) level += 1;
+  }
+  return Math.min(level, 17);
+}
+
+// 由风速(m/s)推断强度等级（中央气象台标准）
+export function intensityFromSpeed(speed: number): IntensityId {
+  if (!Number.isFinite(speed)) return 'TD';
+  if (speed < 17.2) return 'TD';
+  if (speed < 24.5) return 'TS';
+  if (speed < 32.7) return 'STS';
+  if (speed < 41.5) return 'TY';
+  if (speed < 51.0) return 'STY';
+  return 'SuperTY';
+}
+
 export function clampField(field: keyof TrackPoint, value: number): number {
   const v = Number.isFinite(value) ? value : 0;
   const lim = FIELD_LIMITS[field];

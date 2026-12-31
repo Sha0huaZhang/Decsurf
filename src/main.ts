@@ -15,7 +15,9 @@ import {
   nowLocalInput,
   latestForecastByAgency,
   makeTyphoonPackage,
+  intensityFromSpeed,
   parseRadiusInput,
+  powerFromSpeed,
   trackIntervalHours,
 } from './typhoon-model';
 import { TyphoonMap } from './typhoon-map';
@@ -271,6 +273,10 @@ function onForecastCellChange(
   const v = applyCellValue(field, value, commit);
   if (v === null) return;
   (p as unknown as Record<string, unknown>)[field] = v;
+  if (field === 'speed') {
+    p.power = powerFromSpeed(p.speed);
+    p.strong = intensityFromSpeed(p.speed);
+  }
   if (commit) forecastTable.syncRow(index, p);
   refreshMap();
   saveCurrent();
@@ -355,6 +361,11 @@ function onCellChange(index: number, field: PointField, value: PointValue, commi
   const v = applyCellValue(field, value, commit);
   if (v === null) return;
   (p as unknown as Record<string, unknown>)[field] = v;
+  // 风速改动时自动推算强度等级与风力（手动改过的强度/风力在下次改风速前保持不变）
+  if (field === 'speed') {
+    p.power = powerFromSpeed(p.speed);
+    p.strong = intensityFromSpeed(p.speed);
+  }
   if (commit) table.syncRow(index, p);
   deriveTimes(typhoon);
   refreshMap();

@@ -68,7 +68,7 @@ export class TableEditor {
     if (target instanceof HTMLInputElement) {
       if (RADIUS_FIELDS.has(field)) {
         const parsed = parseRadiusInput(target.value);
-        if (!parsed) {
+        if (parsed === null) {
           if (commit) this.cb.onInvalidCommit?.(index);
           return;
         }

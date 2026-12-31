@@ -1123,8 +1123,11 @@ function refreshPreviewList(): void {
       const td3 = document.createElement('td');
       td3.textContent = t.ename;
       tr.append(td0, td1, td2, td3);
+      // 整行都是点击热区：点行任意位置等价于点复选框
       tr.addEventListener('click', (ev) => {
-        if (ev.target !== cb) loadPreviewTyphoon(t.id);
+        if (ev.target === cb) return;
+        cb.checked = !cb.checked;
+        togglePreviewTyphoon(t.id);
       });
       return tr;
     }),
@@ -1159,29 +1162,15 @@ function togglePreviewTyphoon(id: number): void {
     }
   } else {
     previewIds.push(id);
-    if (previewTyphoonId < 0) {
-      previewTyphoonId = id;
-      const t = db?.getTyphoon(id) ?? null;
-      previewTyphoon = normalizeTyphoon(t ?? newTyphoon());
-    }
+    previewTyphoonId = id;
+    const t = db?.getTyphoon(id) ?? null;
+    previewTyphoon = normalizeTyphoon(t ?? newTyphoon());
   }
   refreshPreviewList();
   refreshPreview();
   fitPreviewView();
 }
 
-function loadPreviewTyphoon(id: number): void {
-  if (!db) return;
-  const t = db.getTyphoon(id);
-  if (!t) return;
-  previewTyphoon = normalizeTyphoon(t);
-  previewTyphoonId = id;
-  if (!previewIds.includes(id)) previewIds.push(id);
-  previewYear = (previewTyphoon.tfbh || '').slice(0, 4);
-  refreshPreviewList();
-  refreshPreview();
-  fitPreviewView();
-}
 
 function enterPreview(): void {
   if (!db) return;

@@ -220,7 +220,8 @@ export class TyphoonMap {
       this.markers.push(marker);
     });
 
-    this.updateYuntuan(selectedIndex);
+    // 旋转的台风眼始终固定在最后一个（最新时间）轨迹点
+    this.updateYuntuan(points.length ? points.length - 1 : -1);
   }
 
   private drawWindCircles(p: TrackPoint): void {
@@ -273,10 +274,9 @@ export class TyphoonMap {
     this.markers.forEach((m, i) => {
       m.getElement()?.classList.toggle('selected', i === index);
     });
-    this.updateYuntuan(index);
   }
 
-  // 选中点显示旋转的台风眼图案（参考站 TyphoonYuntuan）
+  // 在指定点（固定为最新时间点）显示旋转的台风眼图案（参考站 TyphoonYuntuan）
   private updateYuntuan(index: number): void {
     if (this.yuntuanMarker) {
       this.layerGroup.removeLayer(this.yuntuanMarker);

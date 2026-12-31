@@ -49,8 +49,9 @@ export class TyphoonMap {
 
     const points = typhoon.points;
 
-    // 风圈（先画，垫在路径和点下面）
-    points.forEach((p) => this.drawWindCircles(p));
+    // 风圈只画最后一个（最新）轨迹点
+    const lastPoint = points[points.length - 1];
+    if (lastPoint) this.drawWindCircles(lastPoint);
 
     // 轨迹分段：每段按起点强度着色
     for (let i = 0; i < points.length - 1; i++) {

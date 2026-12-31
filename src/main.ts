@@ -688,7 +688,7 @@ function refreshLandingUI(): void {
           'text',
           'land_time',
           formatTimeInput(landing.land_time, currentYear()),
-          '登陆时间：只填月-日 时:分，年份取编号前四位；跨年可写全 2002-01-01 14:00',
+          '登陆时间：只填月-日 时（整点），年份取编号前四位；跨年可写全 2101-01-01 14',
         ),
         mk('text', 'position', landing.position, '登陆地点'),
         mk('number', 'lng', String(landing.lng), '经度'),

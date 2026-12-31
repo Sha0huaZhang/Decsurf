@@ -205,13 +205,14 @@ export function radiusToText(r: WindRadius): string {
   return Array.isArray(r) ? r.join(',') : String(r);
 }
 
-/* ---------- 时间工具（本地时间字符串 YYYY-MM-DDTHH:MM） ---------- */
+/* ---------- 时间工具（本地时间字符串 YYYY-MM-DDTHH:MM，一律整点） ---------- */
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+// 官方时间都是整点，分钟固定为 00
 function toLocalInput(d: Date): string {
   const y = String(d.getFullYear()).padStart(4, '0');
-  return `${y}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${y}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
 }
 
 export function nowLocalInput(): string {
@@ -236,7 +237,8 @@ export function formatTimeInput(timeStr: string, year?: number | null): string {
     : `${m[1]}-${m[2]}-${m[3]} ${m[4]}`;
 }
 
-// 解析手工输入的时间：01-01 08:00 用编号年份补全；也可写全 2026-01-01 08:00 / 2026/1/1 8:00
+// 解析手工输入的时间：01-01 08 用编号年份补全；也可写全 2026-01-01 08:00 / 2026/1/1 8:00
+// 分钟一律归零（官方时间只有整点），写的 08:30 会落成 08:00
 export function parseTimeInput(input: string, year?: number | null): string | null {
   let s = input.trim().replace(/[年月]/g, '-').replace(/日/g, ' ').replace(/[时分]/g, ':');
   if (year != null) {
@@ -256,13 +258,13 @@ export function parseTimeInput(input: string, year?: number | null): string | nu
     m[5] ? Number(m[5]) : 0,
   ];
   if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
-  const probe = new Date(y, mo - 1, d, h, mi);
+  const probe = new Date(y, mo - 1, d, h, 0);
   if (probe.getMonth() !== mo - 1 || probe.getDate() !== d) return null;
   const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${String(y).padStart(4, '0')}-${p2(mo)}-${p2(d)}T${p2(h)}:${p2(mi)}`;
+  return `${String(y).padStart(4, '0')}-${p2(mo)}-${p2(d)}T${p2(h)}:00`;
 }
 
-// 规范化已存的时间：年份不足四位（早期手工输入留下的 2-12-31T17:00）用编号年份补上
+// 规范化已存的时间：年份不足四位（早期手工输入留下的 2-12-31T17:00）用编号年份补上，分钟归零
 export function normalizeTime(timeStr: string, year?: number | null): string {
   const s = (timeStr ?? '').trim();
   if (!s) return '';
@@ -279,7 +281,7 @@ export function withYear(timeStr: string, year: number): string {
   return `${String(year).padStart(4, '0')}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
 }
 
-// 把时间字符串整体平移 deltaMs 毫秒（保留本地时间格式）
+// 把时间字符串整体平移 deltaMs 毫秒（整点对齐）
 export function shiftTime(timeStr: string, deltaMs: number): string {
   if (!timeStr) return timeStr;
   const d = new Date(timeStr);

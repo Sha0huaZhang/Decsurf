@@ -50,7 +50,7 @@ export class TableEditor {
     ).join('');
     return `<tr data-index="${i}" class="${selected ? 'selected' : ''}">
       <td class="col-idx">${i + 1}</td>
-      <td><input type="text" data-field="time" value="${formatTimeInput(p.time, this.year)}" placeholder="07-18 20:00" title="只填月-日 时:分，年份取编号前四位；跨年可写全 2002-01-01 14:00" /></td>
+      <td><input type="text" data-field="time" value="${formatTimeInput(p.time, this.year)}" placeholder="07-18 20" title="只填月-日 时（整点），年份取编号前四位；跨年可写全 2101-01-01 14" /></td>
       <td><input type="number" step="0.001" min="-180" max="180" data-field="lng" value="${p.lng}" title="东经为正，西经为负" /></td>
       <td><input type="number" step="0.001" min="-90" max="90" data-field="lat" value="${p.lat}" title="北纬为正，南纬为负" /></td>
       <td><select data-field="strong">${options}</select></td>

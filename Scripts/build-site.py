@@ -145,17 +145,17 @@ img { max-width: 100%; }
   padding: 0 22px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 44px;
+  gap: 56px;
   align-items: start;
 }
 .hero__head { text-align: center; }
-.hero__meta { display: flex; flex-direction: column; align-items: center; gap: 34px; text-align: center; }
+.hero__meta { display: flex; flex-direction: column; align-items: center; gap: 46px; text-align: center; }
 .hero__brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(16px, 2.4vw, 34px);
-  margin-bottom: 34px;
+  gap: clamp(20px, 3vw, 46px);
+  margin-bottom: 40px;
 }
 .hero__logo {
   width: clamp(76px, 9vw, 130px);
@@ -181,12 +181,12 @@ img { max-width: 100%; }
   font-size: clamp(1.15rem, 1.9vw, 1.6rem);
   color: #CFE2F6;
 }
-.hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 34px; align-items: center; }
+.hero__cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 48px; align-items: center; }
 .btn-primary {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 52px;
+  padding: 18px 74px;
   border-radius: 999px;
   background: var(--accent);
   color: #fff;
@@ -200,7 +200,7 @@ img { max-width: 100%; }
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 15px 44px;
+  padding: 17px 60px;
   border-radius: 999px;
   border: 1px solid var(--line-strong);
   background: transparent;
@@ -214,16 +214,16 @@ img { max-width: 100%; }
 .version-block {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 10px 44px;
+  gap: 10px 60px;
   align-self: center;
-  padding: 7px 46px;
+  padding: 10px 64px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
   font-size: clamp(0.92rem, 1.05vw, 1.05rem);
   color: var(--muted);
 }
-.version-block > div { display: flex; flex-wrap: wrap; gap: 10px 44px; }
+.version-block > div { display: flex; flex-wrap: wrap; gap: 10px 60px; }
 .version-block .v-line:first-child { color: #fff; font-weight: 600; }
 .page {
   width: 100%;

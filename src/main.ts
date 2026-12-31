@@ -1,5 +1,5 @@
 import './style.css';
-import type { ForecastSet, Landing, TrackPoint, Typhoon, WindRadius } from './types';
+import type { ForecastSet, IntensityId, Landing, TrackPoint, Typhoon, WindRadius } from './types';
 import {
   FORECAST_AGENCIES,
   INTENSITY_LEVELS,
@@ -17,6 +17,8 @@ import {
   makeTyphoonPackage,
   intensityFromSpeed,
   parseRadiusInput,
+  formatTimeInput,
+  parseTimeInput,
   powerFromSpeed,
   shiftTime,
   trackIntervalHours,
@@ -415,22 +417,25 @@ function onCellChange(index: number, field: PointField, value: PointValue, commi
 // 新增点时间间隔：'auto' 按 24 小时警戒线自动判断，其余为固定小时数
 let intervalMode = localStorage.getItem(INTERVAL_KEY) ?? 'auto';
 
-function nextPointHours(lat: number, lng: number): number {
-  if (intervalMode === 'auto') return trackIntervalHours(lat, lng);
+function nextPointHours(lat: number, lng: number, strong?: IntensityId): number {
+  if (intervalMode === 'auto') return trackIntervalHours(lat, lng, strong);
   const h = Number(intervalMode);
-  return Number.isFinite(h) && h > 0 ? h : trackIntervalHours(lat, lng);
+  return Number.isFinite(h) && h > 0 ? h : trackIntervalHours(lat, lng, strong);
 }
 
 function addPointAt(lat: number, lng: number): void {
   const last = typhoon.points[typhoon.points.length - 1];
   const normLng = normalizeLng(lng);
   const normLat = normalizeLat(lat);
+  const strong: IntensityId = last?.strong ?? 'TS';
   typhoon.points.push(
     newPoint({
-      time: last ? addHours(last.time, nextPointHours(normLat, normLng)) : nowLocalInput(),
+      time: last
+        ? addHours(last.time, nextPointHours(normLat, normLng, strong))
+        : nowLocalInput(),
       lng: normLng,
       lat: normLat,
-      strong: last?.strong ?? 'TS',
+      strong,
       pressure: last?.pressure ?? 1000,
       speed: last?.speed ?? 20,
       power: last?.power ?? 8,
@@ -631,8 +636,12 @@ function refreshLandingUI(): void {
         inp.addEventListener('input', () => {
           const cur = typhoon.land[index];
           if (!cur) return;
-          if (field === 'land_time' || field === 'position') {
-            (cur as unknown as Record<string, unknown>)[field] = inp.value;
+          if (field === 'land_time') {
+            const t = parseTimeInput(inp.value);
+            if (t === null) return;
+            cur.land_time = t;
+          } else if (field === 'position') {
+            cur.position = inp.value;
           } else {
             const num = Number(inp.value);
             if (!Number.isFinite(num)) return;
@@ -644,10 +653,16 @@ function refreshLandingUI(): void {
           refreshMap();
           saveCurrent();
         });
+        if (field === 'land_time') {
+          inp.addEventListener('change', () => {
+            const cur = typhoon.land[index];
+            if (cur) inp.value = formatTimeInput(cur.land_time);
+          });
+        }
         return inp;
       };
       row.append(
-        mk('datetime-local', 'land_time', landing.land_time, '登陆时间'),
+        mk('text', 'land_time', formatTimeInput(landing.land_time), '登陆时间（如 2026-01-01 08:00）'),
         mk('text', 'position', landing.position, '登陆地点'),
         mk('number', 'lng', String(landing.lng), '经度'),
         mk('number', 'lat', String(landing.lat), '纬度'),

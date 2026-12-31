@@ -1,5 +1,11 @@
 import type { IntensityId, TrackPoint, Typhoon } from './types';
-import { INTENSITY_LEVELS, formatRadiusValue, parseRadiusInput } from './typhoon-model';
+import {
+  INTENSITY_LEVELS,
+  formatRadiusValue,
+  formatTimeInput,
+  parseRadiusInput,
+  parseTimeInput,
+} from './typhoon-model';
 
 export type PointField = keyof TrackPoint;
 export type PointValue = TrackPoint[PointField];
@@ -38,7 +44,7 @@ export class TableEditor {
     ).join('');
     return `<tr data-index="${i}" class="${selected ? 'selected' : ''}">
       <td class="col-idx">${i + 1}</td>
-      <td><input type="datetime-local" data-field="time" value="${p.time}" /></td>
+      <td><input type="text" data-field="time" value="${formatTimeInput(p.time)}" placeholder="2026-01-01 08:00" title="格式：2026-01-01 08:00（也支持 2026/1/1 8:00）" /></td>
       <td><input type="number" step="0.001" min="-180" max="180" data-field="lng" value="${p.lng}" title="东经为正，西经为负" /></td>
       <td><input type="number" step="0.001" min="-90" max="90" data-field="lat" value="${p.lat}" title="北纬为正，南纬为负" /></td>
       <td><select data-field="strong">${options}</select></td>
@@ -66,7 +72,14 @@ export class TableEditor {
     };
 
     if (target instanceof HTMLInputElement) {
-      if (RADIUS_FIELDS.has(field)) {
+      if (field === 'time') {
+        const parsed = parseTimeInput(target.value);
+        if (parsed === null) {
+          if (commit) this.cb.onInvalidCommit?.(index);
+          return;
+        }
+        emit(parsed);
+      } else if (RADIUS_FIELDS.has(field)) {
         const parsed = parseRadiusInput(target.value);
         if (parsed === null) {
           if (commit) this.cb.onInvalidCommit?.(index);
@@ -104,7 +117,7 @@ export class TableEditor {
     if (!tr) return;
     tr.querySelectorAll<HTMLInputElement>('input[data-field]').forEach((input) => {
       const field = input.getAttribute('data-field') as PointField;
-      input.value = String(point[field]);
+      input.value = field === 'time' ? formatTimeInput(point.time) : String(point[field]);
     });
     const sel = tr.querySelector<HTMLSelectElement>('select[data-field="strong"]');
     if (sel) sel.value = point.strong;

@@ -217,6 +217,26 @@ export function nowLocalInput(): string {
   return toLocalInput(new Date());
 }
 
+// 时间输入框显示格式：2026-01-01 08:00
+export function formatTimeInput(timeStr: string): string {
+  if (!timeStr) return '';
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(timeStr);
+  return m ? `${m[1]} ${m[2]}` : timeStr.replace('T', ' ');
+}
+
+// 解析手工输入的时间：支持 2026-01-01 08:00 / 2026/1/1 8:00 / 2026-01-01T08:00:00
+export function parseTimeInput(input: string): string | null {
+  const s = input.trim().replace(/[年月]/g, '-').replace(/日/g, ' ').replace(/[时分]/g, ':');
+  const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[T ]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(s);
+  if (!m) return null;
+  const [y, mo, d, h, mi] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5])];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59) return null;
+  const probe = new Date(y, mo - 1, d, h, mi);
+  if (probe.getMonth() !== mo - 1 || probe.getDate() !== d) return null;
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `${y}-${p2(mo)}-${p2(d)}T${p2(h)}:${p2(mi)}`;
+}
+
 // 把时间字符串整体平移 deltaMs 毫秒（保留本地时间格式）
 export function shiftTime(timeStr: string, deltaMs: number): string {
   if (!timeStr) return timeStr;
@@ -263,8 +283,10 @@ export function isInside24hWarnLine(lat: number, lng: number): boolean {
   return lng <= warnLine24hLngAt(lat);
 }
 
-// 参考站实况时间间隔：警戒线内 1 小时，线外 3 小时
-export function trackIntervalHours(lat: number, lng: number): number {
+// 参考站实况时间间隔：警戒线内 1 小时，线外 3 小时；
+// 但热带低压（TD）及更低级别即使在警戒线内也仍用 3 小时
+export function trackIntervalHours(lat: number, lng: number, strong?: IntensityId): number {
+  if (strong === 'TD') return 3;
   return isInside24hWarnLine(lat, lng) ? 1 : 3;
 }
 

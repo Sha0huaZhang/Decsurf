@@ -23,3 +23,9 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 ```
 
 You can also right-click and choose "Open Anyway" (older macOS), or in "Settings —— Privacy & Security" scroll to the bottom and choose "Open Anyway" (newer macOS)
+
+## Share
+
+- [share1.tif](./share/share1.tif)
+- [share2.png](./share/share2.png)
+- [share3.png](./share/share3.png)

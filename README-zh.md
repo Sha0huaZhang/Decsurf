@@ -23,3 +23,9 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 ```
 
 也可以右键选择「仍要打开」（旧版本的macOS）或在「设置 —— 隐私与安全」滑到底部选择「仍要打开」（较新的macOS）
+
+## 分享
+
+- [share1.tif](./share/share1.tif)
+- [share2.png](./share/share2.png)
+- [share3.png](./share/share3.png)

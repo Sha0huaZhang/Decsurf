@@ -31,12 +31,12 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 ### 1.自定义属于你的台风，随心所欲  
 
-![示例图片1](./share/share1.png)
+![示例图片1](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share1.png)
 
-![示例图片2](./share/share2.png)
+![示例图片2](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share2.png)
 
-![示例图片3](./share/share3.png)
+![示例图片3](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share3.png)
 
-![示例图片4](./share/share4.png)
+![示例图片4](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share4.png)
 
-![示例图片5](./share/share5.png)
+![示例图片5](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share5.png)

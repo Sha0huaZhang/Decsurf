@@ -92,3 +92,15 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 4.数据只存在你自己的设备里（应用数据目录中的 SQLite），不会上传；换设备或重装前请先用「导出 JSON」备份。  
 5.历史个例取自 JMA best track、NOAA IBTrACS 等公开资料，换算成北京时后仍可能有出入，仅供参考。  
 6.底图瓦片来自第三方在线服务，断网或用不了时地图可能显示空白，属正常现象。
+
+## 许可证
+
+本软件使用 **Apache-2.0** 许可证，[点击阅读](./LICENSE)。
+
+## Free
+
+Free Software指的是自由而不是免费 —— 不过我们既自由又免费！  
+
+本软件是自由软件，你有**修改、分发**等权利。  
+
+本软件**完全免费**。

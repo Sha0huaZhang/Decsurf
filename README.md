@@ -91,3 +91,15 @@ Uses **SQL** to manage data, **TypeScript** and **Electron** to render the graph
 4. Your data stays on your own device (a SQLite database in the app data folder) and is never uploaded; use "Export JSON" to back up before switching devices or reinstalling.  
 5. Historical cases come from public sources such as JMA best track and NOAA IBTrACS; after converting to Beijing time there may still be discrepancies, for reference only.  
 6. Map tiles come from third-party online services; when offline or unavailable the map may show blank, which is normal.
+
+## License
+
+This software is licensed under **Apache-2.0**, [Click Here To Read](./LICENSE).
+
+## Free
+
+Free Software means freedom rather than free of charge — but we are free and free of charge both!  
+
+This software is free software, you have the rights to **modify and distribute** it.  
+
+This software is **completely free**.

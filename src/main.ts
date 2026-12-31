@@ -780,7 +780,8 @@ fileInput.addEventListener('change', async () => {
   let overwritten = 0;
   let created = 0;
   for (const t of imported) {
-    const dup = t.tfbh ? existing.find((e) => e.tfbh === t.tfbh) : undefined;
+    // 编号相同但名称不同（如 画眉-JMA / 画眉-JTWC）视为不同台风，不算冲突
+    const dup = t.tfbh ? existing.find((e) => e.tfbh === t.tfbh && e.name === t.name) : undefined;
     if (dup) {
       const yes = confirm(
         `已存在编号 ${t.tfbh} 的台风「${dup.name}」。\n确定：用导入的文件覆盖它\n取消：另存为新台风`,

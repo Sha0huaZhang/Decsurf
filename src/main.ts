@@ -12,6 +12,7 @@ import {
   newTyphoon,
   normalizeTfbh,
   nowLocalInput,
+  latestForecastByAgency,
   parseRadiusInput,
   trackIntervalHours,
 } from './typhoon-model';
@@ -193,9 +194,11 @@ function getLastPoint(): TrackPoint | undefined {
 }
 
 function getActiveForecast(): ForecastSet | null {
-  const last = getLastPoint();
-  if (!last || !activeForecastSets) return null;
-  return (last.forecast ?? []).find((f) => f.sets === activeForecastSets) ?? null;
+  if (!activeForecastSets) return null;
+  const hit = latestForecastByAgency(typhoon.points).find(
+    (f) => f.set.sets === activeForecastSets,
+  );
+  return hit?.set ?? null;
 }
 
 function applyCellValue(field: PointField, value: PointValue, commit: boolean): PointValue | null {
@@ -247,9 +250,10 @@ function deleteForecastPoint(index: number): void {
 }
 
 function deleteForecastSet(sets: string): void {
-  const last = getLastPoint();
-  if (last) {
-    last.forecast = (last.forecast ?? []).filter((f) => f.sets !== sets);
+  for (const p of typhoon.points) {
+    if (p.forecast?.some((f) => f.sets === sets)) {
+      p.forecast = p.forecast.filter((f) => f.sets !== sets);
+    }
   }
   if (activeForecastSets === sets) activeForecastSets = null;
   refreshAll();
@@ -257,7 +261,7 @@ function deleteForecastSet(sets: string): void {
 
 function refreshForecastUI(): void {
   const last = getLastPoint();
-  const sets = last?.forecast ?? [];
+  const sets = latestForecastByAgency(typhoon.points).map((f) => f.set);
   if (activeForecastSets && !sets.some((s) => s.sets === activeForecastSets)) {
     activeForecastSets = null;
   }
@@ -300,7 +304,7 @@ function refreshForecastUI(): void {
   const emptyEl = $<HTMLDivElement>('#forecast-empty');
   emptyEl.textContent = !last
     ? '先添加轨迹点，预报会挂到最后一个轨迹点上。'
-    : '选择机构后点「＋ 添加预报」创建预报；点上方机构标签切换编辑。';
+    : '每个机构只显示最新一份预报（可来自任意轨迹点）；选择机构后点「＋ 添加预报」创建预报。';
   emptyEl.style.display = active && active.points.length ? 'none' : 'block';
 }
 

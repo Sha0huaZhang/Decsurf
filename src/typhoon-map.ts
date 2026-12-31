@@ -11,6 +11,7 @@ import {
   FORECAST_COLORS,
   FORECAST_MIN_ZOOM,
   WARN_LINE_24H,
+  latestForecastByAgency,
 } from './typhoon-model';
 
 export interface TyphoonMapOptions {
@@ -411,15 +412,13 @@ export class TyphoonMap {
     }
   }
 
-  // 预报路径（参照参考站 _drawForecastPath）：只画最后一个轨迹点上的预报
+  // 预报路径（参照参考站 _drawForecastPath）：每个机构取最新一份（可在任意轨迹点上）
   private drawForecast(typhoon: Typhoon): void {
-    const lastTrack = typhoon.points[typhoon.points.length - 1];
-    const sets = lastTrack?.forecast ?? [];
-    for (const set of sets) {
+    for (const { origin, set } of latestForecastByAgency(typhoon.points)) {
       const color = FORECAST_COLORS[set.sets] ?? '#FF4050';
       const group = L.layerGroup();
       const latlngs: L.LatLngExpression[] = [];
-      if (lastTrack) latlngs.push([lastTrack.lat, lastTrack.lng]);
+      latlngs.push([origin.lat, origin.lng]);
       for (const fp of set.points) latlngs.push([fp.lat, fp.lng]);
       if (latlngs.length > 1) {
         L.polyline(latlngs, {

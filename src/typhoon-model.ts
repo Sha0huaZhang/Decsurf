@@ -1,4 +1,5 @@
 import type {
+  ForecastSet,
   IntensityId,
   IntensityLevel,
   TrackPoint,
@@ -60,6 +61,28 @@ export function newTyphoon(overrides: Partial<Typhoon> = {}): Typhoon {
 
 // 预报机构（配色/minZoom 取自参考站 forecast_stations）
 export const FORECAST_AGENCIES = ['中国', '日本', '美国', '韩国', '欧洲', '香港', '台湾'] as const;
+
+export interface LatestForecast {
+  originIndex: number;
+  origin: TrackPoint;
+  set: ForecastSet;
+}
+
+// 每个机构取最新一份预报：从最后一个轨迹点往前，取该机构首次出现的预报（可在任意轨迹点上）
+export function latestForecastByAgency(points: TrackPoint[]): LatestForecast[] {
+  const found = new Map<string, LatestForecast>();
+  for (let i = points.length - 1; i >= 0; i -= 1) {
+    const origin = points[i];
+    for (const set of origin.forecast ?? []) {
+      if (!found.has(set.sets)) found.set(set.sets, { originIndex: i, origin, set });
+    }
+  }
+  const order = (name: string): number => {
+    const i = FORECAST_AGENCIES.indexOf(name as (typeof FORECAST_AGENCIES)[number]);
+    return i === -1 ? FORECAST_AGENCIES.length : i;
+  };
+  return [...found.values()].sort((a, b) => order(a.set.sets) - order(b.set.sets));
+}
 
 export const FORECAST_COLORS: Record<string, string> = {
   中国: '#FF4050',

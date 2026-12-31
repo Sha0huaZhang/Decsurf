@@ -210,23 +210,42 @@ export function radiusToText(r: WindRadius): string {
 const pad = (n: number) => String(n).padStart(2, '0');
 
 function toLocalInput(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const y = String(d.getFullYear()).padStart(4, '0');
+  return `${y}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function nowLocalInput(): string {
   return toLocalInput(new Date());
 }
 
-// 时间输入框显示格式：2026-01-01 08:00
-export function formatTimeInput(timeStr: string): string {
-  if (!timeStr) return '';
-  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/.exec(timeStr);
-  return m ? `${m[1]} ${m[2]}` : timeStr.replace('T', ' ');
+// 台风年份取自编号前四位（202601 → 2026），没有合法编号时返回 null
+export function typhoonYear(tfbh: string): number | null {
+  const m = /^(\d{4})/.exec(tfbh ?? '');
+  if (!m) return null;
+  const y = Number(m[1]);
+  return y >= 1000 && y <= 9999 ? y : null;
 }
 
-// 解析手工输入的时间：支持 2026-01-01 08:00 / 2026/1/1 8:00 / 2026-01-01T08:00:00
-export function parseTimeInput(input: string): string | null {
-  const s = input.trim().replace(/[年月]/g, '-').replace(/日/g, ' ').replace(/[时分]/g, ':');
+// 时间输入框显示格式：年份等于编号年份时只写 01-01 08:00，跨年才带上年份
+export function formatTimeInput(timeStr: string, year?: number | null): string {
+  if (!timeStr) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}:\d{2})/.exec(timeStr);
+  if (!m) return timeStr.replace('T', ' ');
+  return year != null && Number(m[1]) === year
+    ? `${m[2]}-${m[3]} ${m[4]}`
+    : `${m[1]}-${m[2]}-${m[3]} ${m[4]}`;
+}
+
+// 解析手工输入的时间：01-01 08:00 用编号年份补全；也可写全 2026-01-01 08:00 / 2026/1/1 8:00
+export function parseTimeInput(input: string, year?: number | null): string | null {
+  let s = input.trim().replace(/[年月]/g, '-').replace(/日/g, ' ').replace(/[时分]/g, ':');
+  if (year != null) {
+    const short = /^(\d{1,2})[-/.](\d{1,2})(?:[T ]+(\d{1,2})(?::(\d{1,2}))?)?$/.exec(s);
+    if (short) {
+      const time = short[3] ? ` ${short[3]}${short[4] ? `:${short[4]}` : ''}` : '';
+      s = `${year}-${short[1]}-${short[2]}${time}`;
+    }
+  }
   const m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[T ]+(\d{1,2})(?::(\d{1,2}))?(?::\d{1,2})?)?$/.exec(s);
   if (!m) return null;
   const [y, mo, d, h, mi] = [
@@ -240,7 +259,24 @@ export function parseTimeInput(input: string): string | null {
   const probe = new Date(y, mo - 1, d, h, mi);
   if (probe.getMonth() !== mo - 1 || probe.getDate() !== d) return null;
   const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${y}-${p2(mo)}-${p2(d)}T${p2(h)}:${p2(mi)}`;
+  return `${String(y).padStart(4, '0')}-${p2(mo)}-${p2(d)}T${p2(h)}:${p2(mi)}`;
+}
+
+// 规范化已存的时间：年份不足四位（早期手工输入留下的 2-12-31T17:00）用编号年份补上
+export function normalizeTime(timeStr: string, year?: number | null): string {
+  const s = (timeStr ?? '').trim();
+  if (!s) return '';
+  const m = /^(\d{1,4})([-/.])(\d{1,2})\2(\d{1,2})/.exec(s);
+  if (!m || m[1].length === 4) return parseTimeInput(s, year) ?? s;
+  const y = year != null ? String(year) : m[1].padStart(4, '0');
+  return parseTimeInput(`${y}${s.slice(m[1].length)}`, year) ?? s;
+}
+
+// 把时间的年份换成给定年份（月、日、时、分不变）
+export function withYear(timeStr: string, year: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(timeStr ?? '');
+  if (!m) return timeStr;
+  return `${String(year).padStart(4, '0')}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
 }
 
 // 把时间字符串整体平移 deltaMs 毫秒（保留本地时间格式）

@@ -11,6 +11,8 @@ export type PointField = keyof TrackPoint;
 export type PointValue = TrackPoint[PointField];
 
 export interface TableCallbacks {
+  // 时间输入不带年份，缺省的年份取台风编号前四位
+  getYear?: () => number | null;
   onChange: (index: number, field: PointField, value: PointValue) => void;
   onCommit: (index: number, field: PointField, value: PointValue) => void;
   onInvalidCommit?: (index: number) => void;
@@ -32,6 +34,10 @@ export class TableEditor {
     tbody.addEventListener('click', (e) => this.handleClick(e));
   }
 
+  private get year(): number | null {
+    return this.cb.getYear?.() ?? null;
+  }
+
   render(typhoon: Typhoon, selectedIndex: number): void {
     this.tbody.innerHTML = typhoon.points
       .map((p, i) => this.rowHtml(p, i, i === selectedIndex))
@@ -44,7 +50,7 @@ export class TableEditor {
     ).join('');
     return `<tr data-index="${i}" class="${selected ? 'selected' : ''}">
       <td class="col-idx">${i + 1}</td>
-      <td><input type="text" data-field="time" value="${formatTimeInput(p.time)}" placeholder="2026-01-01 08:00" title="格式：2026-01-01 08:00（也支持 2026/1/1 8:00）" /></td>
+      <td><input type="text" data-field="time" value="${formatTimeInput(p.time, this.year)}" placeholder="07-18 20:00" title="只填月-日 时:分，年份取编号前四位；跨年可写全 2002-01-01 14:00" /></td>
       <td><input type="number" step="0.001" min="-180" max="180" data-field="lng" value="${p.lng}" title="东经为正，西经为负" /></td>
       <td><input type="number" step="0.001" min="-90" max="90" data-field="lat" value="${p.lat}" title="北纬为正，南纬为负" /></td>
       <td><select data-field="strong">${options}</select></td>
@@ -73,7 +79,7 @@ export class TableEditor {
 
     if (target instanceof HTMLInputElement) {
       if (field === 'time') {
-        const parsed = parseTimeInput(target.value);
+        const parsed = parseTimeInput(target.value, this.year);
         if (parsed === null) {
           if (commit) this.cb.onInvalidCommit?.(index);
           return;
@@ -117,7 +123,7 @@ export class TableEditor {
     if (!tr) return;
     tr.querySelectorAll<HTMLInputElement>('input[data-field]').forEach((input) => {
       const field = input.getAttribute('data-field') as PointField;
-      input.value = field === 'time' ? formatTimeInput(point.time) : String(point[field]);
+      input.value = field === 'time' ? formatTimeInput(point.time, this.year) : String(point[field]);
     });
     const sel = tr.querySelector<HTMLSelectElement>('select[data-field="strong"]');
     if (sel) sel.value = point.strong;

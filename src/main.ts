@@ -16,12 +16,15 @@ import {
   latestForecastByAgency,
   makeTyphoonPackage,
   intensityFromSpeed,
+  normalizeTime,
   parseRadiusInput,
   formatTimeInput,
   parseTimeInput,
   powerFromSpeed,
   shiftTime,
   trackIntervalHours,
+  typhoonYear,
+  withYear,
 } from './typhoon-model';
 import { TyphoonMap } from './typhoon-map';
 import { TableEditor, type PointField, type PointValue } from './editor';
@@ -88,10 +91,19 @@ const cloneSample = (): Typhoon => normalizeTyphoon(JSON.parse(JSON.stringify(SA
 function normalizeTyphoon(raw: unknown): Typhoon {
   if (!raw || typeof raw !== 'object') return newTyphoon();
   const r = raw as Partial<Typhoon>;
-  const points = Array.isArray(r.points)
-    ? r.points.map((p) => sanitizePoint(p as Partial<TrackPoint>))
-    : [];
   const rawTfbh = typeof r.tfbh === 'string' ? r.tfbh : '';
+  const year = typhoonYear(normalizeTfbh(rawTfbh) ?? rawTfbh);
+  const points = Array.isArray(r.points)
+    ? r.points.map((p) => {
+        const pt = sanitizePoint(p as Partial<TrackPoint>);
+        pt.time = normalizeTime(pt.time, year);
+        pt.forecast = (pt.forecast ?? []).map((f) => ({
+          ...f,
+          points: f.points.map((q) => ({ ...q, time: normalizeTime(q.time, year) })),
+        }));
+        return pt;
+      })
+    : [];
   // 兼容旧格式：顶层 forecast 迁移到最后一条轨迹点上
   const legacyForecast = sanitizeForecastSets((r as { forecast?: unknown }).forecast);
   const lastPoint = points[points.length - 1];
@@ -102,7 +114,7 @@ function normalizeTyphoon(raw: unknown): Typhoon {
     ? r.land.map((l) => {
         const ll = l as Partial<Landing>;
         return {
-          land_time: typeof ll.land_time === 'string' ? ll.land_time : '',
+          land_time: normalizeTime(typeof ll.land_time === 'string' ? ll.land_time : '', year),
           position: typeof ll.position === 'string' ? ll.position : '',
           lat: Math.max(-90, Math.min(90, Number(ll.lat) || 0)),
           lng: Math.max(-180, Math.min(180, Number(ll.lng) || 0)),
@@ -216,7 +228,10 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
 });
 
 // ---------- 表格 ----------
+const currentYear = (): number | null => typhoonYear(typhoon.tfbh);
+
 const table = new TableEditor($<HTMLTableSectionElement>('#track-tbody'), {
+  getYear: currentYear,
   onChange: (i, field, value) => onCellChange(i, field, value, false),
   onCommit: (i, field, value) => onCellChange(i, field, value, true),
   onInvalidCommit: (i) => {
@@ -254,6 +269,7 @@ function applyCellValue(field: PointField, value: PointValue, commit: boolean): 
 }
 
 const forecastTable = new TableEditor($<HTMLTableSectionElement>('#forecast-tbody'), {
+  getYear: currentYear,
   onChange: (i, field, value) => onForecastCellChange(i, field, value, false),
   onCommit: (i, field, value) => onForecastCellChange(i, field, value, true),
   onInvalidCommit: (i) => {
@@ -428,11 +444,16 @@ function addPointAt(lat: number, lng: number): void {
   const normLng = normalizeLng(lng);
   const normLat = normalizeLat(lat);
   const strong: IntensityId = last?.strong ?? 'TS';
+  const year = currentYear();
+  // 轨迹还没跨年时，新点直接落在编号年份里
+  const inTyphoonYear =
+    year != null &&
+    (typhoon.points.length === 0 ||
+      typhoon.points.every((p) => Number(p.time.slice(0, 4)) === year));
+  const rawTime = last ? addHours(last.time, nextPointHours(normLat, normLng, strong)) : nowLocalInput();
   typhoon.points.push(
     newPoint({
-      time: last
-        ? addHours(last.time, nextPointHours(normLat, normLng, strong))
-        : nowLocalInput(),
+      time: inTyphoonYear ? withYear(rawTime, year) : rawTime,
       lng: normLng,
       lat: normLat,
       strong,
@@ -638,7 +659,7 @@ function refreshLandingUI(): void {
           const cur = typhoon.land[index];
           if (!cur) return;
           if (field === 'land_time') {
-            const t = parseTimeInput(inp.value);
+            const t = parseTimeInput(inp.value, currentYear());
             if (t === null) return;
             cur.land_time = t;
           } else if (field === 'position') {
@@ -657,13 +678,18 @@ function refreshLandingUI(): void {
         if (field === 'land_time') {
           inp.addEventListener('change', () => {
             const cur = typhoon.land[index];
-            if (cur) inp.value = formatTimeInput(cur.land_time);
+            if (cur) inp.value = formatTimeInput(cur.land_time, currentYear());
           });
         }
         return inp;
       };
       row.append(
-        mk('text', 'land_time', formatTimeInput(landing.land_time), '登陆时间（如 2026-01-01 08:00）'),
+        mk(
+          'text',
+          'land_time',
+          formatTimeInput(landing.land_time, currentYear()),
+          '登陆时间：只填月-日 时:分，年份取编号前四位；跨年可写全 2002-01-01 14:00',
+        ),
         mk('text', 'position', landing.position, '登陆地点'),
         mk('number', 'lng', String(landing.lng), '经度'),
         mk('number', 'lat', String(landing.lat), '纬度'),
@@ -731,6 +757,17 @@ metaTfbh.addEventListener('input', () => {
   typhoon.tfbh = metaTfbh.value;
   saveCurrent();
 });
+// 编号改了年份：把旧年份里的时间整体搬到新年份（月、日、时、分不变）
+function rebaseYears(oldYear: number, newYear: number): void {
+  const move = (t: string): string =>
+    Number(t.slice(0, 4)) === oldYear ? withYear(t, newYear) : t;
+  for (const p of typhoon.points) {
+    p.time = move(p.time);
+    for (const f of p.forecast ?? []) for (const q of f.points) q.time = move(q.time);
+  }
+  for (const l of typhoon.land ?? []) l.land_time = move(l.land_time);
+}
+
 metaTfbh.addEventListener('change', () => {
   const norm = normalizeTfbh(metaTfbh.value);
   if (!norm) {
@@ -738,9 +775,16 @@ metaTfbh.addEventListener('change', () => {
     metaTfbh.value = typhoon.tfbh;
     return;
   }
+  const oldYear = typhoonYear(typhoon.tfbh);
+  const newYear = typhoonYear(norm);
   typhoon.tfbh = norm;
   metaTfbh.value = norm;
-  saveCurrent();
+  if (oldYear !== null && newYear !== null && oldYear !== newYear) {
+    rebaseYears(oldYear, newYear);
+    refreshAll();
+  } else {
+    saveCurrent();
+  }
   refreshTyphoonSelect();
 });
 metaName.addEventListener('input', () => {
@@ -756,9 +800,10 @@ metaEname.addEventListener('input', () => {
 function updateStatus(): void {
   $<HTMLSpanElement>('#point-count').textContent = `${typhoon.points.length} 点`;
   const range = $<HTMLSpanElement>('#time-range');
+  const year = currentYear();
   range.textContent =
     typhoon.begin_time && typhoon.end_time
-      ? `${typhoon.begin_time.replace('T', ' ')} ~ ${typhoon.end_time.replace('T', ' ')}`
+      ? `${formatTimeInput(typhoon.begin_time, year)} ~ ${formatTimeInput(typhoon.end_time, year)}`
       : '';
   $<HTMLDivElement>('#empty-hint').style.display = typhoon.points.length ? 'none' : 'block';
 }
@@ -1058,32 +1103,27 @@ splitterEl.addEventListener('dblclick', () => {
 // ---------- 预览模式 ----------
 const pvUi = $<HTMLDivElement>('#preview-ui');
 const pvTitle = $<HTMLDivElement>('#pv-title');
-const pvDateY = $<HTMLInputElement>('#pv-date-y');
 const pvDateM = $<HTMLInputElement>('#pv-date-m');
 const pvDateD = $<HTMLInputElement>('#pv-date-d');
 
+// 月份/日期输入（'MM-DD'）；年份不输入，取每个台风编号的前四位
 function clearDateInputs(): void {
-  pvDateY.value = '';
   pvDateM.value = '';
   pvDateD.value = '';
 }
 
 function readDateInputs(): string {
-  const y = pvDateY.value.trim();
   const m = pvDateM.value.trim();
   const d = pvDateD.value.trim();
-  if (!y && !m && !d) return '';
-  if (!/^\d{4}$/.test(y)) return '';
+  if (!m || !d) return '';
   const mi = Number(m);
   const di = Number(d);
   if (!Number.isInteger(mi) || mi < 1 || mi > 12) return '';
   if (!Number.isInteger(di) || di < 1 || di > 31) return '';
-  const dt = new Date(Number(y), mi - 1, di);
-  if (dt.getFullYear() !== Number(y) || dt.getMonth() !== mi - 1 || dt.getDate() !== di) {
-    return '';
-  }
+  const dt = new Date(2000, mi - 1, di);
+  if (dt.getMonth() !== mi - 1 || dt.getDate() !== di) return '';
   const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${y}-${p2(mi)}-${p2(di)}`;
+  return `${p2(mi)}-${p2(di)}`;
 }
 
 function onDateInput(): void {
@@ -1101,11 +1141,14 @@ pvLegend.innerHTML = INTENSITY_LEVELS.map(
 
 function filterByPreviewDate(t: Typhoon): Typhoon {
   if (!previewDate) return t;
-  const cutoff = `${previewDate}T23:59`;
+  const year = typhoonYear(t.tfbh);
+  const cutoff = `${year != null ? `${year}-` : ''}${previewDate}T23:59`;
+  // 没有合法编号时退化成只比月-日
+  const stamp = (time: string): string => (year != null ? time : time.slice(5));
   return {
     ...t,
-    points: t.points.filter((p) => !p.time || p.time <= cutoff),
-    land: (t.land ?? []).filter((l) => !l.land_time || l.land_time <= cutoff),
+    points: t.points.filter((p) => !p.time || stamp(p.time) <= cutoff),
+    land: (t.land ?? []).filter((l) => !l.land_time || stamp(l.land_time) <= cutoff),
   };
 }
 
@@ -1282,7 +1325,7 @@ pvYearSelect.addEventListener('change', () => {
   previewYear = pvYearSelect.value;
   refreshPreviewList();
 });
-for (const el of [pvDateY, pvDateM, pvDateD]) {
+for (const el of [pvDateM, pvDateD]) {
   el.addEventListener('input', onDateInput);
   el.addEventListener('change', onDateInput);
 }

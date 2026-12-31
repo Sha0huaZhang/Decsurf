@@ -1,7 +1,12 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { TrackPoint, Typhoon } from './types';
-import { intensityOf, formatPointTitleTime, TRACK_LINE_STYLE } from './typhoon-model';
+import {
+  INTENSITY_LEVELS,
+  intensityOf,
+  formatPointTitleTime,
+  TRACK_LINE_STYLE,
+} from './typhoon-model';
 
 export interface TyphoonMapOptions {
   onMapClick?: (latlng: L.LatLng) => void;
@@ -61,6 +66,8 @@ export class TyphoonMap {
   readonly map: L.Map;
   private layerGroup: L.LayerGroup;
   private markers: L.Marker[] = [];
+  private points: TrackPoint[] = [];
+  private yuntuanMarker: L.Marker | null = null;
   private options: TyphoonMapOptions;
 
   constructor(container: HTMLElement, options: TyphoonMapOptions = {}) {
@@ -93,8 +100,10 @@ export class TyphoonMap {
   render(typhoon: Typhoon, selectedIndex: number): void {
     this.layerGroup.clearLayers();
     this.markers = [];
+    this.yuntuanMarker = null;
 
     const points = typhoon.points;
+    this.points = points;
 
     // 风圈只画最后一个（最新）轨迹点
     const lastPoint = points[points.length - 1];
@@ -146,6 +155,8 @@ export class TyphoonMap {
       }
       this.markers.push(marker);
     });
+
+    this.updateYuntuan(selectedIndex);
   }
 
   private drawWindCircles(p: TrackPoint): void {
@@ -174,6 +185,37 @@ export class TyphoonMap {
     this.markers.forEach((m, i) => {
       m.getElement()?.classList.toggle('selected', i === index);
     });
+    this.updateYuntuan(index);
+  }
+
+  // 选中点显示旋转的台风眼图案（参考站 TyphoonYuntuan）
+  private updateYuntuan(index: number): void {
+    if (this.yuntuanMarker) {
+      this.layerGroup.removeLayer(this.yuntuanMarker);
+      this.yuntuanMarker = null;
+    }
+    const p = this.points[index];
+    if (!p) return;
+
+    const levelIdx = Math.max(
+      0,
+      INTENSITY_LEVELS.findIndex((l) => l.id === p.strong),
+    );
+    const marker = L.marker([p.lat, p.lng], {
+      icon: L.divIcon({
+        className: 'tf-yuntuan-wrap',
+        html: `<span class="tf-yuntuan" style="background-position:-${35 * levelIdx}px 0"></span>`,
+        iconSize: [51, 51],
+        iconAnchor: [25.5, 25.5],
+      }),
+      zIndexOffset: 2000,
+    })
+      .addTo(this.layerGroup)
+      .on('click', () => {
+        this.options.onPointSelect?.(index);
+        this.markers[index]?.openPopup();
+      });
+    this.yuntuanMarker = marker;
   }
 
   setView(latlng: L.LatLngExpression, zoom?: number): void {

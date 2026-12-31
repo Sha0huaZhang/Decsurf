@@ -279,6 +279,32 @@ button.primary:hover {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.85);
 }
 
+/* 选中点的旋转台风眼图案（参考站 TyphoonYuntuan） */
+.tf-yuntuan-wrap {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.tf-yuntuan {
+  display: block;
+  width: 35px;
+  height: 35px;
+  margin: 8px;
+  background-image: url('/typhoonstatic.png');
+  background-repeat: no-repeat;
+  animation: tf-spin 2.16s linear infinite;
+}
+
+@keyframes tf-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
 /* ---------- 点击弹窗（参照参考站 typhoonPopup） ---------- */
 .typhoonPopup {
   opacity: 0.92;

@@ -1,19 +1,21 @@
 {
   "name": "decsurf",
   "version": "1.0.0",
-  "description": "",
+  "description": "Decsurf · 自建台风 — 台风爱好者自建台风路径的工具",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "app": "npm run build && electron .",
+    "app:dist": "npm run build && electron-builder --mac dir"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Sha0huaZhang/Decsurf.git"
   },
   "keywords": [],
-  "author": "",
+  "author": "Sha0huaZhang",
   "license": "ISC",
   "type": "module",
   "bugs": {
@@ -31,5 +33,39 @@
     "electron-builder": "^26.18.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "com.shaohuazhang.decsurf",
+    "productName": "Decsurf",
+    "copyright": "Copyright © 2026 Sha0huaZhang",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        "dir"
+      ],
+      "category": "public.app-category.weather",
+      "identity": null,
+      "darkModeSupport": false
+    },
+    "win": {
+      "target": [
+        "dir"
+      ]
+    },
+    "linux": {
+      "target": [
+        "dir"
+      ],
+      "category": "Science"
+    }
   }
 }

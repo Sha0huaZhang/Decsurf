@@ -122,6 +122,7 @@ let activeForecastSets: string | null = null;
 let previewMode = false;
 let previewTyphoon: Typhoon = newTyphoon();
 let previewTyphoonId = -1;
+const previewIds: number[] = [];
 let previewDate = '';
 let previewYear = '';
 
@@ -1031,23 +1032,40 @@ pvLegend.innerHTML = INTENSITY_LEVELS.map(
   (l) => `<span class="legend-item"><i style="background:${l.color}"></i>${l.label}</span>`,
 ).join('');
 
-function previewFilteredTyphoon(): Typhoon {
-  if (!previewDate) return previewTyphoon;
+function filterByPreviewDate(t: Typhoon): Typhoon {
+  if (!previewDate) return t;
   const cutoff = `${previewDate}T23:59`;
   return {
-    ...previewTyphoon,
-    points: previewTyphoon.points.filter((p) => !p.time || p.time <= cutoff),
-    land: (previewTyphoon.land ?? []).filter((l) => !l.land_time || l.land_time <= cutoff),
+    ...t,
+    points: t.points.filter((p) => !p.time || p.time <= cutoff),
+    land: (t.land ?? []).filter((l) => !l.land_time || l.land_time <= cutoff),
   };
 }
 
+// 预览里勾选出来的所有台风（按数据读取，日期过滤后返回）
+function previewShownTyphoons(): Array<{ id: number; typhoon: Typhoon }> {
+  const out: Array<{ id: number; typhoon: Typhoon }> = [];
+  for (const id of previewIds) {
+    const raw = id === previewTyphoonId ? previewTyphoon : db?.getTyphoon(id) ?? null;
+    if (raw) out.push({ id, typhoon: filterByPreviewDate(normalizeTyphoon(raw)) });
+  }
+  return out;
+}
+
 function refreshPreview(): void {
-  const shown = previewFilteredTyphoon();
-  tmap.render(shown, -1, false);
-  const last = shown.points[shown.points.length - 1];
+  const shown = previewShownTyphoons();
+  tmap.renderMany(shown.map((s) => s.typhoon));
+
+  const active = shown.find((s) => s.id === previewTyphoonId)?.typhoon;
+  if (!active) {
+    pvTitle.textContent = '';
+    pvTitle.hidden = true;
+    return;
+  }
+  const last = active.points[active.points.length - 1];
   const power = last ? (last.power > 17 ? '17级以上' : `${last.power}级`) : '';
   pvTitle.textContent =
-    `${previewTyphoon.tfbh || ''}${previewTyphoon.name || ''}` + (power ? `(风力${power})` : '');
+    `${active.tfbh || ''}${active.name || ''}` + (power ? `(风力${power})` : '');
   pvTitle.hidden = !pvTitle.textContent;
 }
 
@@ -1094,8 +1112,9 @@ function refreshPreviewList(): void {
       const td0 = document.createElement('td');
       const cb = document.createElement('input');
       cb.type = 'checkbox';
-      cb.checked = t.id === previewTyphoonId;
-      cb.addEventListener('change', () => loadPreviewTyphoon(t.id));
+      cb.checked = previewIds.includes(t.id);
+      cb.title = '勾选后与其它台风一起显示在地图上';
+      cb.addEventListener('change', () => togglePreviewTyphoon(t.id));
       td0.appendChild(cb);
       const td1 = document.createElement('td');
       td1.textContent = t.tfbh;
@@ -1113,16 +1132,42 @@ function refreshPreviewList(): void {
 }
 
 function fitPreviewView(): void {
-  const pts = previewTyphoon.points;
+  const pts: [number, number][] = [];
+  for (const id of previewIds) {
+    const t = id === previewTyphoonId ? previewTyphoon : db?.getTyphoon(id) ?? null;
+    if (!t) continue;
+    for (const p of t.points) pts.push([p.lat, p.lng]);
+  }
   if (pts.length === 0) return;
   if (pts.length === 1) {
-    tmap.map.setView([pts[0].lat, pts[0].lng], 7);
+    tmap.map.setView(pts[0], 7);
     return;
   }
-  tmap.map.fitBounds(
-    pts.map((p) => [p.lat, p.lng] as [number, number]),
-    { padding: [60, 60], maxZoom: 6 },
-  );
+  tmap.map.fitBounds(pts, { padding: [60, 60], maxZoom: 6 });
+}
+
+// 勾选/取消勾选：控制哪些台风同时显示
+function togglePreviewTyphoon(id: number): void {
+  const i = previewIds.indexOf(id);
+  if (i >= 0) {
+    previewIds.splice(i, 1);
+    if (previewTyphoonId === id) {
+      const next = previewIds[previewIds.length - 1];
+      previewTyphoonId = next ?? -1;
+      const t = next != null ? db?.getTyphoon(next) : null;
+      previewTyphoon = normalizeTyphoon(t ?? newTyphoon());
+    }
+  } else {
+    previewIds.push(id);
+    if (previewTyphoonId < 0) {
+      previewTyphoonId = id;
+      const t = db?.getTyphoon(id) ?? null;
+      previewTyphoon = normalizeTyphoon(t ?? newTyphoon());
+    }
+  }
+  refreshPreviewList();
+  refreshPreview();
+  fitPreviewView();
 }
 
 function loadPreviewTyphoon(id: number): void {
@@ -1131,8 +1176,7 @@ function loadPreviewTyphoon(id: number): void {
   if (!t) return;
   previewTyphoon = normalizeTyphoon(t);
   previewTyphoonId = id;
-  previewDate = '';
-  clearDateInputs();
+  if (!previewIds.includes(id)) previewIds.push(id);
   previewYear = (previewTyphoon.tfbh || '').slice(0, 4);
   refreshPreviewList();
   refreshPreview();
@@ -1148,6 +1192,8 @@ function enterPreview(): void {
   clearDateInputs();
   previewYear = '';
   previewTyphoonId = currentId;
+  previewIds.length = 0;
+  if (currentId >= 0) previewIds.push(currentId);
   const t = currentId >= 0 ? db.getTyphoon(currentId) : null;
   previewTyphoon = normalizeTyphoon(t ?? newTyphoon());
   pvList.hidden = false;

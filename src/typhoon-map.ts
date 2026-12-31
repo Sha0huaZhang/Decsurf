@@ -269,6 +269,7 @@ export class TyphoonMap {
   private markers: L.Marker[] = [];
   private points: TrackPoint[] = [];
   private yuntuanMarker: L.Marker | null = null;
+  private yuntuanMarkers: L.Marker[] = [];
   private labelMarkers: Array<{ marker: L.Marker; minZoom: number; layer: L.LayerGroup }> = [];
   private staticLabelMarkers: Array<{ marker: L.Marker; minZoom: number; layer: L.LayerGroup }> = [];
   private forecastLayer: L.LayerGroup;
@@ -325,6 +326,8 @@ export class TyphoonMap {
     this.forecastLayer.clearLayers();
     this.forecastGroups = [];
     this.markers = [];
+    this.labelMarkers = [];
+    this.yuntuanMarkers = [];
     this.yuntuanMarker = null;
     this.typhoonName = typhoon.name;
 
@@ -388,6 +391,79 @@ export class TyphoonMap {
     this.drawLandings(typhoon);
   }
 
+  // 预览模式：同时绘制多个台风（不可编辑，点击点可看弹窗）
+  renderMany(typhoons: Typhoon[]): void {
+    this.closePopup();
+    this.layerGroup.clearLayers();
+    this.forecastLayer.clearLayers();
+    this.forecastGroups = [];
+    this.markers = [];
+    this.labelMarkers = [];
+    this.yuntuanMarkers = [];
+    this.yuntuanMarker = null;
+    this.typhoonName = typhoons[0]?.name ?? '';
+
+    for (const t of typhoons) {
+      const points = t.points;
+      if (!points.length) continue;
+      const last = points[points.length - 1];
+
+      if (points.length > 1) {
+        L.polyline(
+          points.map((p) => [p.lat, p.lng] as [number, number]),
+          { ...TRACK_LINE_STYLE, lineJoin: 'round' },
+        ).addTo(this.layerGroup);
+      }
+
+      points.forEach((p) => {
+        const level = intensityOf(p.strong);
+        const marker = L.marker([p.lat, p.lng], {
+          icon: L.divIcon({
+            className: 'tf-marker',
+            html: `<span class="tf-dot" style="background:${level.color}"></span>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12],
+          }),
+        }).addTo(this.layerGroup);
+        marker.on('click', () => {
+          this.openPopupAt(L.latLng(p.lat, p.lng), popupHtml(t.name, p));
+        });
+        this.markers.push(marker);
+      });
+
+      this.drawWindCircles(last);
+      this.addYuntuanFor(t);
+      this.addPointLabels(last, points.length);
+      this.drawForecast(t);
+      this.drawLandings(t);
+    }
+
+    this.updateLabelVisibility();
+    this.updateForecastVisibility();
+  }
+
+  // 多台风模式下的台风眼（每个台风固定在其最新点）
+  private addYuntuanFor(typhoon: Typhoon): void {
+    const points = typhoon.points;
+    const p = points[points.length - 1];
+    if (!p) return;
+    const levelIdx = Math.max(0, INTENSITY_LEVELS.findIndex((l) => l.id === p.strong));
+    const marker = L.marker([p.lat, p.lng], {
+      icon: L.divIcon({
+        className: 'tf-yuntuan-wrap',
+        html: `<span class="tf-yuntuan" style="background-position:-${35 * levelIdx}px 0"></span>`,
+        iconSize: [51, 51],
+        iconAnchor: [25.5, 25.5],
+      }),
+      zIndexOffset: 2000,
+    })
+      .addTo(this.layerGroup)
+      .on('click', () => {
+        this.openPopupAt(L.latLng(p.lat, p.lng), popupHtml(typhoon.name, p));
+      });
+    this.yuntuanMarkers.push(marker);
+  }
+
   // 登陆小旗（旧版样式：flag.png + .landing 气泡）
   private drawLandings(typhoon: Typhoon): void {
     for (const land of typhoon.land ?? []) {
@@ -414,6 +490,7 @@ export class TyphoonMap {
 
   // 预报路径（参照参考站 _drawForecastPath）：每个机构取最新一份（可在任意轨迹点上）
   private drawForecast(typhoon: Typhoon): void {
+    const typhoonName = typhoon.name;
     for (const { origin, set } of latestForecastByAgency(typhoon.points)) {
       const color = FORECAST_COLORS[set.sets] ?? '#FF4050';
       const group = L.layerGroup();
@@ -445,7 +522,7 @@ export class TyphoonMap {
           this.openPopupAt(
             L.latLng(fp.lat, fp.lng),
             popupHtml(
-              this.typhoonName,
+              typhoonName,
               fp,
               `[${set.sets}预报]&nbsp;${formatPointTitleTime(fp.time)}`,
             ),
@@ -472,7 +549,6 @@ export class TyphoonMap {
 
   // 放大后显示的文字：风圈名称 + 最新时间（参考站 minZoom 6）
   private addPointLabels(lastPoint: TrackPoint | undefined, pointCount: number): void {
-    this.labelMarkers = [];
     if (lastPoint) {
       const levels: Array<[WindRadius, string]> = [
         [lastPoint.radius7, '7级风圈'],

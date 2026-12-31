@@ -28,12 +28,12 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 ### 1. Customize Your Own Typhoon, Do As You Please
 
-![Example Image 1](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share1.png)
+![Example Image 1](./share/share1.png)
 
-![Example Image 2](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share2.png)
+![Example Image 2](./share/share2.png)
 
-![Example Image 3](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share3.png)
+![Example Image 3](./share/share3.png)
 
-![Example Image 4](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share4.png)
+![Example Image 4](./share/share4.png)
 
-![Example Image 5](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share5.png)
+![Example Image 5](./share/share5.png)

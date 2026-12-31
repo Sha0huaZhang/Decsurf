@@ -111,7 +111,7 @@ export class TyphoonMap {
       worldCopyJump: true,
       doubleClickZoom: false,
       scrollWheelZoom: false,
-      zoomSnap: 0.25,
+      zoomSnap: 0,
     });
 
     container.addEventListener('wheel', (e) => this.handleWheel(e), { passive: false });
@@ -137,6 +137,7 @@ export class TyphoonMap {
   }
 
   // 触控板/触屏：双指滑动平移；捏合（ctrl+wheel）缩放
+  private wheelTimer: number | null = null;
   private handleWheel(e: WheelEvent): void {
     if (e.ctrlKey) {
       e.preventDefault();
@@ -146,6 +147,14 @@ export class TyphoonMap {
         Math.min(this.map.getMaxZoom(), this.map.getZoom() + delta),
       );
       this.map.setZoomAround(this.map.mouseEventToContainerPoint(e), zoom);
+      // 连续缩放，松手后再吸附到 0.25
+      if (this.wheelTimer !== null) window.clearTimeout(this.wheelTimer);
+      this.wheelTimer = window.setTimeout(() => {
+        this.wheelTimer = null;
+        const z = this.map.getZoom();
+        const snapped = Math.round(z / 0.25) * 0.25;
+        if (snapped !== z) this.map.setZoom(snapped);
+      }, 220);
       return;
     }
     if (e.deltaX === 0 && e.deltaY === 0) return;

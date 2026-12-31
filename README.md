@@ -4,7 +4,7 @@
 
 ## Install Decsurf
 **1. In general**  
-From the Release of this repo [click here to go](https://github.com/Sha0huaZhang/Decsurf/releases/latest), just download the installer that fits your system  
+From the Release of this repo [Click Here To Go](https://github.com/Sha0huaZhang/Decsurf/releases/latest), just download the installer that fits your system  
 **2. macOS**  
 You can also install with Homebrew Cask:  
 

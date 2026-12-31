@@ -350,7 +350,7 @@ button.primary:hover {
 .legend-item i {
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: 50%;
   display: inline-block;
 }
 

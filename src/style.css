@@ -293,10 +293,6 @@ button.primary:hover {
   box-sizing: border-box;
 }
 
-.tf-marker.selected .tf-dot {
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.85);
-}
-
 /* 选中点的旋转台风眼图案（参考站 TyphoonYuntuan） */
 .tf-yuntuan-wrap {
   background: transparent;

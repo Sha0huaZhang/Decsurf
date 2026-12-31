@@ -124,6 +124,23 @@ button.primary:hover {
   background: #1d4ed8;
 }
 
+/* 禁用的按钮：鼠标变成禁止符号 */
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* 正在下载：浅蓝色字样，点不动 */
+button.busy {
+  background: #dbeafe;
+  border-color: #bfdbfe;
+  color: #7dd3fc;
+}
+
+button.busy:hover {
+  background: #dbeafe;
+  border-color: #bfdbfe;
+}
+
 /* 预览按钮用绿色，和普通按钮区分开 */
 #btn-toggle-preview {
   background: #16a34a;

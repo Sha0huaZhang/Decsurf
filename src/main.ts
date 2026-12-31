@@ -1415,6 +1415,8 @@ const offlineBarFill = $<HTMLElement>('#offline-bar-fill');
 const offlineProgressText = $<HTMLSpanElement>('#offline-progress-text');
 const offlineCacheInfo = $<HTMLDivElement>('#offline-cache-info');
 let offlineAbort: AbortController | null = null;
+// 下载跑完后按钮变成「完成」，再点一下就是关闭弹窗
+let offlineDone = false;
 
 function viewScope(): { north: number; south: number; east: number; west: number } {
   const b = tmap.map.getBounds();
@@ -1448,6 +1450,9 @@ async function refreshOfflineCacheInfo(): Promise<void> {
 
 function openOfflineDialog(): void {
   offlineDialog.hidden = false;
+  offlineDone = false;
+  offlineStart.textContent = '开始下载';
+  offlineStart.classList.remove('busy');
   offlineProgress.hidden = true;
   offlineProgressText.textContent = '';
   refreshOfflineEstimates();
@@ -1458,6 +1463,8 @@ function closeOfflineDialog(): void {
   if (offlineAbort) offlineAbort.abort();
   offlineAbort = null;
   offlineStart.disabled = false;
+  offlineStart.classList.remove('busy');
+  offlineStart.textContent = '开始下载';
   offlineDialog.hidden = true;
   try {
     localStorage.setItem(OFFLINE_ASKED_KEY, '1');
@@ -1467,10 +1474,23 @@ function closeOfflineDialog(): void {
 }
 
 $<HTMLButtonElement>('#btn-offline').addEventListener('click', openOfflineDialog);
+// 换档次就回到「开始下载」
+offlineDialog.addEventListener('change', (e) => {
+  const target = e.target as HTMLElement;
+  if (target instanceof HTMLInputElement && target.name === 'offline-tier') {
+    offlineDone = false;
+    offlineStart.textContent = '开始下载';
+    offlineStart.classList.remove('busy');
+  }
+});
 $<HTMLButtonElement>('#offline-close').addEventListener('click', closeOfflineDialog);
 $<HTMLDivElement>('#offline-progress').addEventListener('click', () => undefined);
 
 offlineStart.addEventListener('click', async () => {
+  if (offlineDone) {
+    closeOfflineDialog();
+    return;
+  }
   const checked = document.querySelector<HTMLInputElement>(
     'input[name="offline-tier"]:checked',
   );
@@ -1486,6 +1506,8 @@ offlineStart.addEventListener('click', async () => {
   offlineBarFill.style.width = '0%';
   offlineProgressText.textContent = `准备下载 ${keys.length.toLocaleString()} 张瓦片…`;
   offlineStart.disabled = true;
+  offlineStart.classList.add('busy');
+  offlineStart.textContent = '正在下载…';
   const controller = new AbortController();
   offlineAbort = controller;
   const { ok, failed } = await downloadTiles(
@@ -1499,6 +1521,13 @@ offlineStart.addEventListener('click', async () => {
   const aborted = controller.signal.aborted;
   offlineAbort = null;
   offlineStart.disabled = false;
+  offlineStart.classList.remove('busy');
+  if (aborted) {
+    offlineStart.textContent = '开始下载';
+  } else {
+    offlineDone = true;
+    offlineStart.textContent = '完成';
+  }
   offlineProgressText.textContent = aborted
     ? `已取消（成功 ${ok.toLocaleString()} 张）`
     : `完成：成功 ${ok.toLocaleString()} 张，失败 ${failed} 张`;

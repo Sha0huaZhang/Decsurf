@@ -1,7 +1,7 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { TrackPoint, Typhoon } from './types';
-import { intensityOf, formatTime, TRACK_LINE_STYLE } from './typhoon-model';
+import { intensityOf, formatPointTitleTime, TRACK_LINE_STYLE } from './typhoon-model';
 
 export interface TyphoonMapOptions {
   onMapClick?: (latlng: L.LatLng) => void;
@@ -19,6 +19,42 @@ export function haversineKm(a: L.LatLng, b: L.LatLng): number {
     Math.sin(dLat / 2) ** 2 +
     Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
   return 2 * KM_PER_RADIAN * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+// 点击弹窗内容，结构参照参考站 typhoonPopup
+function popupHtml(name: string, p: TrackPoint): string {
+  const level = intensityOf(p.strong);
+  const lngText = `${p.lng < 0 ? '西经' : '东经'}${Math.abs(p.lng)}°`;
+  const latText = `${p.lat < 0 ? '南纬' : '北纬'}${Math.abs(p.lat)}°`;
+  const powerText = p.power > 17 ? '17级以上' : `${p.power}级`;
+
+  const rows: Array<[string, string]> = [
+    ['中心位置：', `${lngText}&nbsp;&nbsp;&nbsp;${latText}`],
+    ['风速风力：', `${p.speed}米/秒,${powerText}（${level.label}）`],
+    ['中心气压：', `${p.pressure}百帕`],
+  ];
+  const radii: string[] = [];
+  if (p.radius7 > 0) radii.push(`7级${p.radius7}公里`);
+  if (p.radius10 > 0) radii.push(`10级${p.radius10}公里`);
+  if (p.radius12 > 0) radii.push(`12级${p.radius12}公里`);
+  if (radii.length) rows.push(['风圈半径：', radii.join(',')]);
+
+  const body = rows
+    .map(
+      ([label, value], idx) =>
+        `${idx ? '<div class="typhoonPopupContonthr"></div>' : ''}` +
+        `<div><table><tr><td class="typhoonPopupLabel">${label}</td>` +
+        `<td class="typhoonPopupValue">${value}</td></tr></table></div>`,
+    )
+    .join('');
+
+  return (
+    `<div class="typhoonPopupContont">` +
+    `<div class="typhoonPopupTitle">[${name || '-'}]&nbsp;${formatPointTitleTime(p.time)}` +
+    `<span class="typhoonPopupClose"></span></div>` +
+    body +
+    `</div>`
+  );
 }
 
 export class TyphoonMap {
@@ -86,12 +122,20 @@ export class TyphoonMap {
         zIndexOffset: i === selectedIndex ? 1000 : 0,
       })
         .addTo(this.layerGroup)
-        .bindTooltip(
-          `${formatTime(p.time)} · ${level.label} · ${p.pressure}hPa · ${p.speed}m/s`,
-          { direction: 'top', offset: [0, -10] },
-        );
+        .bindPopup(popupHtml(typhoon.name, p), {
+          className: 'typhoonPopup',
+          closeButton: false,
+          offset: L.point(0, -4),
+          autoPan: true,
+        });
 
       marker.on('click', () => this.options.onPointSelect?.(i));
+      marker.on('popupopen', (ev) => {
+        const el = (ev as L.PopupEvent).popup.getElement();
+        el?.querySelector('.typhoonPopupClose')?.addEventListener('click', () => {
+          this.map.closePopup();
+        });
+      });
       marker.on('dragend', () => {
         const ll = marker.getLatLng();
         this.options.onPointDragEnd?.(i, ll);

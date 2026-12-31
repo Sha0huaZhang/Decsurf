@@ -279,6 +279,115 @@ button.primary:hover {
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.9), 0 0 0 5px rgba(255, 255, 255, 0.85);
 }
 
+/* ---------- 点击弹窗（参照参考站 typhoonPopup） ---------- */
+.typhoonPopup {
+  opacity: 0.92;
+}
+
+.typhoonPopup .leaflet-popup-content-wrapper {
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+  padding: 0;
+  overflow: hidden;
+  letter-spacing: 1px;
+}
+
+.typhoonPopup .leaflet-popup-content {
+  margin: 0;
+  width: 281px !important;
+}
+
+.typhoonPopup .leaflet-popup-tip {
+  background: #fff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.25);
+}
+
+.typhoonPopupContont {
+  width: 100%;
+}
+
+.typhoonPopupTitle {
+  position: relative;
+  padding: 10px 0 10px 10px;
+  box-sizing: border-box;
+  font-weight: bold;
+  font-size: 14px;
+  background: #008def;
+  color: #fff;
+  text-align: left;
+  border-radius: 5px 5px 0 0;
+}
+
+.typhoonPopupContont > div:not(.typhoonPopupTitle):not(.typhoonPopupContonthr) {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.typhoonPopupContont table {
+  border-collapse: collapse;
+}
+
+.typhoonPopupContont td {
+  font-size: 13px;
+  line-height: 18px;
+  vertical-align: top;
+}
+
+.typhoonPopupContonthr {
+  width: 90%;
+  margin: 0 10px;
+  height: 1px;
+  background: #a1a1a1;
+}
+
+.typhoonPopupLabel {
+  width: 76px;
+  font-weight: bold;
+  color: #037fd5;
+  white-space: nowrap;
+}
+
+.typhoonPopupValue {
+  color: #2e2e2e;
+}
+
+.typhoonPopupClose {
+  position: absolute;
+  display: inline-block;
+  width: 25px;
+  height: 25px;
+  overflow: hidden;
+  top: 9px;
+  right: 10px;
+  cursor: pointer;
+}
+
+.typhoonPopupClose::before,
+.typhoonPopupClose::after {
+  content: '';
+  position: absolute;
+  height: 2px;
+  width: 100%;
+  top: 50%;
+  left: 0;
+  margin-top: -1px;
+  background: #fff;
+}
+
+.typhoonPopupClose::before {
+  transform: rotate(45deg);
+}
+
+.typhoonPopupClose::after {
+  transform: rotate(-45deg);
+}
+
+.typhoonPopupClose:hover::before,
+.typhoonPopupClose:hover::after {
+  background: #1ebcc5;
+}
+
 @media (max-width: 860px) {
   .workspace {
     flex-direction: column;

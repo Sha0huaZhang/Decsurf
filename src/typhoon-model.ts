@@ -93,6 +93,16 @@ export function formatTime(timeStr: string): string {
   return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// 弹窗标题时间格式（参考站：M月d日h时，分钟非 0 时追加 m分）
+export function formatPointTitleTime(timeStr: string): string {
+  if (!timeStr) return '-';
+  const d = new Date(timeStr);
+  if (Number.isNaN(d.getTime())) return timeStr;
+  const base = `${d.getMonth() + 1}月${d.getDate()}日${pad(d.getHours())}时`;
+  const min = d.getMinutes();
+  return min === 0 ? base : `${base}${pad(min)}分`;
+}
+
 // 根据轨迹点重算起止时间
 export function deriveTimes(typhoon: Typhoon): void {
   const times = typhoon.points.map((p) => p.time).filter(Boolean).sort();

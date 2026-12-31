@@ -261,16 +261,15 @@ button.primary:hover {
 .tf-marker {
   background: transparent;
   border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
-/* 圆点样式取自参考站 style.marker：radius 4、黑色描边 1px、填充=强度色 */
+/* 圆点样式取自参考站 style.marker：radius 4、黑色描边 1px、填充=强度色
+   icon 为 24×24，用 margin 居中（不依赖 flex，避免被 .leaflet-marker-icon 覆盖） */
 .tf-dot {
   display: block;
   width: 8px;
   height: 8px;
+  margin: 8px;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.8);
   box-sizing: border-box;

@@ -69,8 +69,8 @@ export class TyphoonMap {
         icon: L.divIcon({
           className: 'tf-marker',
           html: `<span class="tf-dot" style="background:${level.color}"></span>`,
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
         }),
         zIndexOffset: i === selectedIndex ? 1000 : 0,
       })

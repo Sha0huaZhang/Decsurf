@@ -324,6 +324,17 @@ export class TyphoonMap {
     this.popupEl = el;
     this.popupLatLng = L.latLng(p.lat, p.lng);
     this.positionPopup();
+
+    // 弹窗超出可视区域时自动平移地图，保证完整可见
+    const elRect = el.getBoundingClientRect();
+    const mapRect = this.map.getContainer().getBoundingClientRect();
+    let dx = 0;
+    let dy = 0;
+    if (elRect.bottom > mapRect.bottom - 8) dy = elRect.bottom - (mapRect.bottom - 8);
+    if (elRect.top < mapRect.top + 8) dy = elRect.top - (mapRect.top + 8);
+    if (elRect.right > mapRect.right - 8) dx = elRect.right - (mapRect.right - 8);
+    if (elRect.left < mapRect.left + 8) dx = elRect.left - (mapRect.left + 8);
+    if (dx || dy) this.map.panBy([dx, dy], { animate: true });
   }
 
   private positionPopup(): void {

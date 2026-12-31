@@ -89,10 +89,9 @@ main {{
   box-sizing: border-box;
 }}
 .logo-img {{
-  height: 75px;
+  height: 96px;
   width: auto;
   display: block;
-  border-radius: 18px;
 }}
 .tagline {{
   font-size: 1.1rem;
@@ -149,7 +148,7 @@ p, li {{
 }}
 a {{ color: #8FC2FF; }}
 img {{ max-width: 100%; height: auto; }}
-.main img {{
+.main img:not(.logo-img) {{
   border-radius: 10px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }}
@@ -210,7 +209,7 @@ html.lang-en .doc-zh {{
 <main class="main">
 <div class="hero">
   <div class="logo-wrapper">
-    <img src="images/Decsurf-icon-1024.png" alt="Decsurf icon" class="logo-img">
+    <img src="images/Decsurf-logo.png" alt="Decsurf" class="logo-img">
   </div>
   <p class="tagline" data-lang="en">Typhoon track simulator — a fan-made replica of the Fujian Marine Forecast Station's typhoon path map</p>
   <p class="tagline" data-lang="zh">台风路径模拟器 —— 复刻福建省海洋预报台「台风路径」网页的发烧友自建工具</p>
@@ -340,6 +339,7 @@ def main() -> None:
         shutil.rmtree(images)
     os.makedirs(images)
     shutil.copy2(os.path.join(REPO_ROOT, "images", "Decsurf-icon-1024.png"), images)
+    shutil.copy2(os.path.join(REPO_ROOT, "images", "Decsurf-logo.png"), images)
     share_dir = os.path.join(REPO_ROOT, "share")
     for name in sorted(os.listdir(share_dir)):
         if name.endswith(".png"):

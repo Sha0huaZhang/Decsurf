@@ -65,19 +65,18 @@ main {
   box-sizing: border-box;
 }
 .logo-img {
-  height: 75px;
+  height: 96px;
   width: auto;
   display: block;
-  border-radius: 18px;
 }
 .tagline {
   font-size: 1.1rem;
-  opacity: 0.9;
+  color: #ffffff;
   max-width: 820px;
   margin: 0 0 10px;
 }
 .version-block {
-  color: #8FC2FF;
+  color: #ffffff;
   font-size: 0.95rem;
   margin-bottom: 28px;
 }
@@ -104,7 +103,16 @@ main {
 }
 .btn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.btn-ghost {
+  background-color: transparent;
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+}
+.btn-ghost:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: #ffffff;
 }
 h1 {
   font-size: 2.4rem;
@@ -125,7 +133,7 @@ p, li {
 }
 a { color: #8FC2FF; }
 img { max-width: 100%; height: auto; }
-.main img {
+.main img:not(.logo-img) {
   border-radius: 10px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
 }
@@ -186,10 +194,10 @@ html.lang-en .doc-zh {
 <main class="main">
 <div class="hero">
   <div class="logo-wrapper">
-    <img src="images/Decsurf-icon-1024.png" alt="Decsurf icon" class="logo-img">
+    <img src="images/Decsurf-logo.png" alt="Decsurf" class="logo-img">
   </div>
-  <p class="tagline" data-lang="en">Typhoon track simulator — a fan-made replica of the Fujian Marine Forecast Station's typhoon path map</p>
-  <p class="tagline" data-lang="zh">台风路径模拟器 —— 复刻福建省海洋预报台「台风路径」网页的发烧友自建工具</p>
+  <p class="tagline" data-lang="en">Typhoon track simulator</p>
+  <p class="tagline" data-lang="zh">台风路径模拟器</p>
   <div class="version-block">
     <div data-lang="en">
       <span class="v-line">Latest Version : 0.1.1</span>
@@ -201,7 +209,7 @@ html.lang-en .doc-zh {
     </div>
   </div>
   <div class="hero-buttons">
-    <a href="https://github.com/Sha0huaZhang/Decsurf" class="btn">
+    <a href="https://github.com/Sha0huaZhang/Decsurf" class="btn btn-ghost">
       <span data-lang="en">View On GitHub</span>
       <span data-lang="zh">在 GitHub 上查看</span>
     </a>

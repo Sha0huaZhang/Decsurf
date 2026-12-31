@@ -1,5 +1,5 @@
 import type { IntensityId, TrackPoint, Typhoon } from './types';
-import { INTENSITY_LEVELS } from './typhoon-model';
+import { INTENSITY_LEVELS, formatRadiusValue, parseRadiusInput } from './typhoon-model';
 
 export type PointField = keyof TrackPoint;
 export type PointValue = TrackPoint[PointField];
@@ -7,13 +7,14 @@ export type PointValue = TrackPoint[PointField];
 export interface TableCallbacks {
   onChange: (index: number, field: PointField, value: PointValue) => void;
   onCommit: (index: number, field: PointField, value: PointValue) => void;
+  onInvalidCommit?: (index: number) => void;
   onSelect: (index: number) => void;
   onDelete: (index: number) => void;
 }
 
-const NUMBER_FIELDS = new Set<PointField>([
-  'lng', 'lat', 'pressure', 'speed', 'power', 'radius7', 'radius10', 'radius12',
-]);
+const NUMBER_FIELDS = new Set<PointField>(['lng', 'lat', 'pressure', 'speed', 'power']);
+const RADIUS_FIELDS = new Set<PointField>(['radius7', 'radius10', 'radius12']);
+const RADIUS_TITLE = '单值，或四方向逗号分隔（东北,东南,西南,西北）';
 
 export class TableEditor {
   constructor(
@@ -44,9 +45,9 @@ export class TableEditor {
       <td><input type="number" step="1" data-field="pressure" value="${p.pressure}" /></td>
       <td><input type="number" step="1" data-field="speed" value="${p.speed}" /></td>
       <td><input type="number" step="1" data-field="power" value="${p.power}" /></td>
-      <td><input type="number" step="1" min="0" data-field="radius7" value="${p.radius7}" /></td>
-      <td><input type="number" step="1" min="0" data-field="radius10" value="${p.radius10}" /></td>
-      <td><input type="number" step="1" min="0" data-field="radius12" value="${p.radius12}" /></td>
+      <td><input type="text" inputmode="decimal" data-field="radius7" value="${formatRadiusValue(p.radius7)}" placeholder="东北,东南,西南,西北" title="${RADIUS_TITLE}" /></td>
+      <td><input type="text" inputmode="decimal" data-field="radius10" value="${formatRadiusValue(p.radius10)}" placeholder="东北,东南,西南,西北" title="${RADIUS_TITLE}" /></td>
+      <td><input type="text" inputmode="decimal" data-field="radius12" value="${formatRadiusValue(p.radius12)}" placeholder="东北,东南,西南,西北" title="${RADIUS_TITLE}" /></td>
       <td><button class="btn-del" type="button" title="删除该点">×</button></td>
     </tr>`;
   }
@@ -65,7 +66,14 @@ export class TableEditor {
     };
 
     if (target instanceof HTMLInputElement) {
-      if (NUMBER_FIELDS.has(field)) {
+      if (RADIUS_FIELDS.has(field)) {
+        const parsed = parseRadiusInput(target.value);
+        if (!parsed) {
+          if (commit) this.cb.onInvalidCommit?.(index);
+          return;
+        }
+        emit(parsed);
+      } else if (NUMBER_FIELDS.has(field)) {
         const num = target.value === '' ? 0 : Number(target.value);
         if (!Number.isFinite(num)) return;
         emit(num);

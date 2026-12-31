@@ -1,9 +1,10 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { TrackPoint, Typhoon } from './types';
+import type { TrackPoint, Typhoon, WindQuad, WindRadius } from './types';
 import {
   INTENSITY_LEVELS,
   intensityOf,
+  radiusToText,
   formatPointTitleTime,
   TRACK_LINE_STYLE,
 } from './typhoon-model';
@@ -26,6 +27,33 @@ export function haversineKm(a: L.LatLng, b: L.LatLng): number {
   return 2 * KM_PER_RADIAN * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+// 从一点按方位角（正北为 0，顺时针）和距离（km）推算另一点
+function destinationPoint(
+  lat: number,
+  lng: number,
+  bearingDeg: number,
+  distKm: number,
+): [number, number] {
+  const delta = distKm / KM_PER_RADIAN;
+  const theta = (bearingDeg * Math.PI) / 180;
+  const phi1 = (lat * Math.PI) / 180;
+  const lambda1 = (lng * Math.PI) / 180;
+  const phi2 = Math.asin(
+    Math.sin(phi1) * Math.cos(delta) + Math.cos(phi1) * Math.sin(delta) * Math.cos(theta),
+  );
+  const lambda2 =
+    lambda1 +
+    Math.atan2(
+      Math.sin(theta) * Math.sin(delta) * Math.cos(phi1),
+      Math.cos(delta) - Math.sin(phi1) * Math.sin(phi2),
+    );
+  return [(phi2 * 180) / Math.PI, (lambda2 * 180) / Math.PI];
+}
+
+function hasRadius(r: WindRadius): boolean {
+  return Array.isArray(r) ? r.some((n) => n > 0) : r > 0;
+}
+
 // 点击弹窗内容，结构参照参考站 typhoonPopup
 function popupHtml(name: string, p: TrackPoint): string {
   const level = intensityOf(p.strong);
@@ -39,9 +67,9 @@ function popupHtml(name: string, p: TrackPoint): string {
     ['中心气压：', `${p.pressure}百帕`],
   ];
   const radii: string[] = [];
-  if (p.radius7 > 0) radii.push(`7级${p.radius7}公里`);
-  if (p.radius10 > 0) radii.push(`10级${p.radius10}公里`);
-  if (p.radius12 > 0) radii.push(`12级${p.radius12}公里`);
+  if (hasRadius(p.radius7)) radii.push(`7级${radiusToText(p.radius7)}公里`);
+  if (hasRadius(p.radius10)) radii.push(`10级${radiusToText(p.radius10)}公里`);
+  if (hasRadius(p.radius12)) radii.push(`12级${radiusToText(p.radius12)}公里`);
   if (radii.length) rows.push(['风圈半径：', radii.join(',')]);
 
   const body = rows
@@ -161,15 +189,13 @@ export class TyphoonMap {
 
   private drawWindCircles(p: TrackPoint): void {
     // 颜色与透明度取自参考站 style.radius7 / radius10 / radius12
-    const circles: Array<[number, string, number, number]> = [
+    const levels: Array<[WindRadius, string, number, number]> = [
       [p.radius7, 'green', 0.5, 0.1],
       [p.radius10, '#F8D500', 0.8, 0.1],
       [p.radius12, 'red', 0.4, 0.05],
     ];
-    for (const [radius, color, opacity, fillOpacity] of circles) {
-      if (!Number.isFinite(radius) || radius <= 0) continue;
-      L.circle([p.lat, p.lng], {
-        radius: Math.min(radius, 3000) * 1000,
+    for (const [radius, color, opacity, fillOpacity] of levels) {
+      const style: L.PolylineOptions = {
         color,
         weight: 1,
         opacity,
@@ -177,8 +203,33 @@ export class TyphoonMap {
         fillColor: color,
         fillOpacity,
         interactive: false,
-      }).addTo(this.layerGroup);
+      };
+      if (Array.isArray(radius)) {
+        const pts = this.quadPolygon(p.lat, p.lng, radius);
+        if (pts.length) L.polygon(pts, style).addTo(this.layerGroup);
+      } else {
+        if (!Number.isFinite(radius) || radius <= 0) continue;
+        L.circle([p.lat, p.lng], {
+          ...style,
+          radius: Math.min(radius, 3000) * 1000,
+        }).addTo(this.layerGroup);
+      }
     }
+  }
+
+  // 四象限风圈：[东北,东南,西南,西北] 对应方位角 0-90 / 90-180 / 180-270 / 270-360
+  private quadPolygon(lat: number, lng: number, quad: WindQuad): L.LatLngExpression[] {
+    const pts: L.LatLngExpression[] = [];
+    const steps = 12;
+    for (let q = 0; q < 4; q++) {
+      const r = Number.isFinite(quad[q]) ? Math.min(quad[q], 3000) : 0;
+      if (r <= 0) continue;
+      const start = q * 90;
+      for (let s = 0; s <= steps; s++) {
+        pts.push(destinationPoint(lat, lng, start + (90 * s) / steps, r));
+      }
+    }
+    return pts;
   }
 
   setSelected(index: number): void {

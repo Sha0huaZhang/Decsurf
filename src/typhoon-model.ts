@@ -1,4 +1,11 @@
-import type { IntensityId, IntensityLevel, TrackPoint, Typhoon } from './types';
+import type {
+  IntensityId,
+  IntensityLevel,
+  TrackPoint,
+  Typhoon,
+  WindQuad,
+  WindRadius,
+} from './types';
 
 // 强度分级与配色，色值取自参考站 typhoon_legend（按风力等级 6~17 映射）
 export const INTENSITY_LEVELS: IntensityLevel[] = [
@@ -67,6 +74,36 @@ export function clampField(field: keyof TrackPoint, value: number): number {
   return lim ? Math.max(lim[0], Math.min(lim[1], v)) : v;
 }
 
+// 风圈输入解析：单值，或 "东北,东南,西南,西北"（逗号分隔，允许空格）
+export function parseRadiusInput(input: string): WindRadius | null {
+  const parts = input.split(/[,，\s]+/).filter(Boolean);
+  if (parts.length === 0) return null;
+  const nums = parts.map((s) => Number(s));
+  if (nums.some((n) => !Number.isFinite(n))) return null;
+  if (nums.length === 1) return nums[0];
+  if (nums.length === 4) return [nums[0], nums[1], nums[2], nums[3]];
+  return null;
+}
+
+export function formatRadiusValue(r: WindRadius): string {
+  return Array.isArray(r) ? r.join(',') : String(r);
+}
+
+export function clampRadiusValue(
+  field: 'radius7' | 'radius10' | 'radius12',
+  r: WindRadius,
+): WindRadius {
+  if (Array.isArray(r)) {
+    return r.map((n) => clampField(field, Number(n))) as WindQuad;
+  }
+  return clampField(field, Number(r));
+}
+
+// 弹窗展示用文本
+export function radiusToText(r: WindRadius): string {
+  return Array.isArray(r) ? r.join('/') : String(r);
+}
+
 /* ---------- 时间工具（本地时间字符串 YYYY-MM-DDTHH:MM） ---------- */
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -122,9 +159,9 @@ export const SAMPLE_TYPHOON: Typhoon = {
     newPoint({ time: '2026-07-18T08:00', lng: 135.0, lat: 18.0, strong: 'TD',  pressure: 1002, speed: 15, power: 7,  radius7: 100, radius10: 0 }),
     newPoint({ time: '2026-07-18T20:00', lng: 131.5, lat: 18.8, strong: 'TS',  pressure: 998,  speed: 20, power: 8,  radius7: 150, radius10: 0 }),
     newPoint({ time: '2026-07-19T08:00', lng: 128.0, lat: 19.8, strong: 'STS', pressure: 985,  speed: 28, power: 10, radius7: 200, radius10: 60 }),
-    newPoint({ time: '2026-07-19T20:00', lng: 124.5, lat: 21.0, strong: 'TY',  pressure: 965,  speed: 38, power: 12, radius7: 250, radius10: 100, radius12: 20 }),
+    newPoint({ time: '2026-07-19T20:00', lng: 124.5, lat: 21.0, strong: 'TY',  pressure: 965,  speed: 38, power: 12, radius7: [250, 230, 200, 240], radius10: 100, radius12: 20 }),
     newPoint({ time: '2026-07-20T08:00', lng: 121.0, lat: 22.3, strong: 'STY', pressure: 945,  speed: 48, power: 14, radius7: 300, radius10: 130, radius12: 30 }),
     newPoint({ time: '2026-07-20T20:00', lng: 118.5, lat: 23.8, strong: 'TY',  pressure: 970,  speed: 35, power: 12, radius7: 220, radius10: 80 }),
-    newPoint({ time: '2026-07-21T08:00', lng: 117.0, lat: 25.0, strong: 'TS',  pressure: 995,  speed: 18, power: 8,  radius7: 120, radius10: 0 }),
+    newPoint({ time: '2026-07-21T08:00', lng: 117.0, lat: 25.0, strong: 'TS',  pressure: 995,  speed: 18, power: 8,  radius7: [120, 100, 80, 110], radius10: 0 }),
   ],
 };

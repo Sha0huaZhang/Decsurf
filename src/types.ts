@@ -1,5 +1,9 @@
 export type IntensityId = 'TD' | 'TS' | 'STS' | 'TY' | 'STY' | 'SuperTY';
 
+// 风圈四象限半径，顺序固定为 [东北, 东南, 西南, 西北]（顺时针，从东北开始）
+export type WindQuad = [number, number, number, number];
+export type WindRadius = number | WindQuad;
+
 export interface IntensityLevel {
   id: IntensityId;
   label: string;
@@ -14,9 +18,9 @@ export interface TrackPoint {
   pressure: number;  // 中心气压 hPa
   speed: number;     // 最大风速 m/s
   power: number;     // 风力等级
-  radius7: number;   // 7 级风圈半径 km（0 表示不画）
-  radius10: number;  // 10 级风圈半径 km（0 表示不画）
-  radius12: number;  // 12 级风圈半径 km（0 表示不画）
+  radius7: WindRadius;   // 7 级风圈半径 km（0 表示不画）；单值或 [东北,东南,西南,西北]
+  radius10: WindRadius;  // 10 级风圈半径 km
+  radius12: WindRadius;  // 12 级风圈半径 km
 }
 
 export interface Typhoon {

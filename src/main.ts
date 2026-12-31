@@ -1,14 +1,16 @@
 import './style.css';
-import type { TrackPoint, Typhoon } from './types';
+import type { TrackPoint, Typhoon, WindRadius } from './types';
 import {
   INTENSITY_LEVELS,
   SAMPLE_TYPHOON,
   addHours,
   clampField,
+  clampRadiusValue,
   deriveTimes,
   newPoint,
   newTyphoon,
   nowLocalInput,
+  parseRadiusInput,
 } from './typhoon-model';
 import { TyphoonMap } from './typhoon-map';
 import { TableEditor, type PointField, type PointValue } from './editor';
@@ -23,13 +25,18 @@ const $ = <T extends HTMLElement>(sel: string): T => {
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
-const NUM_FIELDS = [
-  'lng', 'lat', 'pressure', 'speed', 'power', 'radius7', 'radius10', 'radius12',
-] as const;
+const NUM_FIELDS = ['lng', 'lat', 'pressure', 'speed', 'power'] as const;
+const RADIUS_FIELDS = ['radius7', 'radius10', 'radius12'] as const;
 
 function sanitizePoint(raw: Partial<TrackPoint>): TrackPoint {
   const p = newPoint(raw);
   for (const f of NUM_FIELDS) p[f] = clampField(f, Number(p[f]));
+  for (const f of RADIUS_FIELDS) {
+    const rawVal = p[f] as unknown;
+    const parsed =
+      typeof rawVal === 'string' ? parseRadiusInput(rawVal) : (rawVal as WindRadius);
+    p[f] = clampRadiusValue(f, parsed ?? 0);
+  }
   return p;
 }
 
@@ -102,6 +109,10 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
 const table = new TableEditor($<HTMLTableSectionElement>('#track-tbody'), {
   onChange: (i, field, value) => onCellChange(i, field, value, false),
   onCommit: (i, field, value) => onCellChange(i, field, value, true),
+  onInvalidCommit: (i) => {
+    const p = typhoon.points[i];
+    if (p) table.syncRow(i, p);
+  },
   onSelect: (i) => selectPoint(i),
   onDelete: (i) => deletePoint(i),
 });
@@ -120,6 +131,10 @@ function onCellChange(index: number, field: PointField, value: PointValue, commi
   if (typeof v === 'number') {
     if (!Number.isFinite(v)) return;
     if (commit) v = clampField(field, round3(v));
+  } else if (Array.isArray(v)) {
+    if (commit) {
+      v = clampRadiusValue(field as 'radius7' | 'radius10' | 'radius12', v as WindRadius);
+    }
   }
   (p as unknown as Record<string, unknown>)[field] = v;
   if (commit) table.syncRow(index, p);
@@ -231,6 +246,7 @@ $<HTMLButtonElement>('#btn-export').addEventListener('click', () => {
   deriveTimes(typhoon);
   for (const p of typhoon.points) {
     for (const f of NUM_FIELDS) p[f] = clampField(f, p[f]);
+    for (const f of RADIUS_FIELDS) p[f] = clampRadiusValue(f, p[f]);
   }
   const blob = new Blob([JSON.stringify(typhoon, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);

@@ -383,6 +383,9 @@ html.lang-en .doc-zh { display: none; }
 @media (max-width: 690.98px) {
   .hero { padding-top: 34px; }
   .page, .topbar__in, .hero__inner { padding-left: 18px; padding-right: 18px; }
+  .hero__cta { gap: 14px 18px; }
+  .btn-primary { padding: 16px 34px; }
+  .btn-ghost { padding: 15px 28px; }
 }
 </style>
 </head>

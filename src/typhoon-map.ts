@@ -237,7 +237,7 @@ function popupHtml(name: string, p: TrackPoint, titleOverride?: string): string 
   if (hasRadius(p.radius7)) radii.push(`7级${radiusToText(p.radius7)}公里`);
   if (hasRadius(p.radius10)) radii.push(`10级${radiusToText(p.radius10)}公里`);
   if (hasRadius(p.radius12)) radii.push(`12级${radiusToText(p.radius12)}公里`);
-  if (radii.length) rows.push(['风圈半径：', radii.join(',')]);
+  if (radii.length) rows.push(['风圈半径：', radii.join('<br/>')]);
 
   const body = rows
     .map(

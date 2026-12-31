@@ -56,6 +56,15 @@ function hasRadius(r: WindRadius): boolean {
   return Array.isArray(r) ? r.some((n) => n > 0) : r > 0;
 }
 
+// 经纬网格：各缩放级别对应的网格间隔（度），取自参考站 Graticule
+const GRATICULE_INTERVALS: Record<number, number> = {
+  2: 20, 3: 20, 4: 20, 5: 10, 6: 5, 7: 2, 8: 1, 9: 0.5, 10: 0.5, 11: 0.2, 12: 0.1,
+};
+
+function formatGridNum(n: number): string {
+  return Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10);
+}
+
 type PixelRadii = [number, number, number, number];
 
 interface WindCircleInternals {
@@ -180,6 +189,7 @@ function popupHtml(name: string, p: TrackPoint): string {
 export class TyphoonMap {
   readonly map: L.Map;
   private layerGroup: L.LayerGroup;
+  private graticuleLayer: L.LayerGroup;
   private markers: L.Marker[] = [];
   private points: TrackPoint[] = [];
   private yuntuanMarker: L.Marker | null = null;
@@ -211,6 +221,8 @@ export class TyphoonMap {
     ).addTo(this.map);
 
     this.layerGroup = L.layerGroup().addTo(this.map);
+    this.graticuleLayer = L.layerGroup().addTo(this.map);
+    this.drawGraticule();
 
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
       this.options.onMapClick?.(e.latlng);
@@ -218,6 +230,7 @@ export class TyphoonMap {
     this.map.on('click', () => this.closePopup());
     this.map.on('move', () => this.positionPopup());
     this.map.on('zoomend', () => this.updateLabelVisibility());
+    this.map.on('moveend', () => this.drawGraticule());
   }
 
   render(typhoon: Typhoon, selectedIndex: number): void {
@@ -337,6 +350,71 @@ export class TyphoonMap {
       if (zoom >= minZoom && !has) this.layerGroup.addLayer(marker);
       else if (zoom < minZoom && has) this.layerGroup.removeLayer(marker);
     }
+  }
+
+  // 经纬网格（参照参考站 Graticule）
+  private drawGraticule(): void {
+    this.graticuleLayer.clearLayers();
+    const zoom = this.map.getZoom();
+    const interval = GRATICULE_INTERVALS[Math.round(zoom)];
+    if (interval === undefined || zoom < 2 || zoom > 12) return;
+
+    const inner = this.map.getBounds().pad(-0.001);
+    const outer = this.map.getBounds().pad(0.5);
+    const lineStyle: L.PolylineOptions = {
+      color: '#666666',
+      dashArray: '8 4',
+      opacity: 0.4,
+      weight: 1,
+      interactive: false,
+    };
+
+    const startLng = Math.floor(outer.getWest() / interval) * interval;
+    const lngCount = Math.ceil((outer.getEast() - outer.getWest()) / interval);
+    for (let i = 0; i <= lngCount; i++) {
+      const lng = startLng + i * interval;
+      L.polyline(
+        [[outer.getSouth(), lng], [outer.getNorth(), lng]],
+        lineStyle,
+      ).addTo(this.graticuleLayer);
+      const text = `${formatGridNum(Math.abs(lng))}°${lng < 0 ? 'W' : 'E'}`;
+      this.graticuleLabel([inner.getNorth(), lng], text, L.point(0, -6));
+      this.graticuleLabel([inner.getSouth(), lng], text, L.point(0, 24));
+    }
+
+    const startLat = Math.floor(outer.getSouth() / interval) * interval;
+    const latCount = Math.ceil((outer.getNorth() - outer.getSouth()) / interval);
+    for (let j = 0; j <= latCount; j++) {
+      const lat = startLat + j * interval;
+      L.polyline(
+        [[lat, outer.getWest()], [lat, outer.getEast()]],
+        lineStyle,
+      ).addTo(this.graticuleLayer);
+      const text = `${formatGridNum(Math.abs(lat))}°${lat < 0 ? 'S' : 'N'}`;
+      this.graticuleLabel([lat, inner.getWest()], text, L.point(-21, 0));
+      this.graticuleLabel([lat, inner.getEast()], text, L.point(21, 0));
+    }
+
+    this.graticuleLayer.eachLayer((layer) => {
+      if (layer instanceof L.Polyline) layer.bringToBack();
+    });
+  }
+
+  private graticuleLabel(
+    latlng: L.LatLngExpression,
+    text: string,
+    offset: L.Point,
+  ): void {
+    L.marker(latlng, {
+      icon: L.divIcon({
+        html: text,
+        className: 'tf-graticule-label',
+        iconSize: [0, 0],
+        iconAnchor: L.point(15, 0).add(offset),
+      }),
+      opacity: 0.5,
+      interactive: false,
+    }).addTo(this.graticuleLayer);
   }
 
   private drawWindCircles(p: TrackPoint): void {

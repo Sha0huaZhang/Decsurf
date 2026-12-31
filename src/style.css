@@ -451,6 +451,19 @@ button.primary:hover {
   user-select: none;
 }
 
+/* ---------- 经纬网格标签（参照参考站 graticule） ---------- */
+.leaflet-marker-icon.tf-graticule-label {
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tf-graticule-label {
+  color: #666666;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
 /* ---------- 轨迹点右键菜单 ---------- */
 .point-menu {
   position: fixed;

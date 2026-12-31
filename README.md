@@ -1,3 +1,8 @@
+<div align="center">
+    <img src="images/Decsurf-icon-1024.png" alt="Logo" width="256" />
+    <h1>Decsurf</h1>
+</div>
+
 # Decsurf
 
 **English** · [简体中文](./README-zh.md)

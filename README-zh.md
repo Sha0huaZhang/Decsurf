@@ -1,3 +1,8 @@
+<div align="center">
+    <img src="https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/images/Decsurf-icon-1024.png" alt="Logo" width="256" />
+    <h1>Decsurf</h1>
+</div>
+
 # Decsurf
 
 [English](./README.md) · **简体中文**

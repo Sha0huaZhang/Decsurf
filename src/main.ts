@@ -29,6 +29,7 @@ import {
 import { TyphoonMap } from './typhoon-map';
 import { TableEditor, type PointField, type PointValue } from './editor';
 import { TyphoonDB } from './db';
+import { saveFileToNative } from './native';
 
 const LEGACY_KEY = 'decsurf:typhoon:v1';
 const ACTIVE_KEY = 'decsurf:active-id';
@@ -942,7 +943,10 @@ $<HTMLButtonElement>('#btn-clear').addEventListener('click', () => {
 });
 
 function downloadJson(data: unknown, filename: string): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const text = JSON.stringify(data, null, 2);
+  // iOS 原生壳：交给原生写文件 + 分享面板（WebView 里 <a download> 不起作用）
+  if (saveFileToNative(filename, text)) return;
+  const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -2,6 +2,7 @@ import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import type { ForecastSet, Landing, TrackPoint, Typhoon } from './types';
 import { formatRadiusValue, newPoint, parseRadiusInput } from './typhoon-model';
+import { hasNativeBridge, loadDbBytes, saveDbBytes } from './native';
 
 export interface TyphoonSummary {
   id: number;
@@ -102,7 +103,7 @@ export class TyphoonDB {
 
   async init(): Promise<void> {
     this.SQL = await initSqlJs({ locateFile: () => wasmUrl });
-    const bytes = await idbGet(IDB_KEY);
+    const bytes = (hasNativeBridge() ? await loadDbBytes() : null) ?? (await idbGet(IDB_KEY));
     this.db = bytes ? new this.SQL.Database(bytes) : new this.SQL.Database();
     this.db.exec(SCHEMA);
     this.migrateSchema();
@@ -323,6 +324,11 @@ export class TyphoonDB {
   }
 
   async flush(): Promise<void> {
-    await idbSet(IDB_KEY, this.db.export());
+    const bytes = this.db.export();
+    if (hasNativeBridge()) {
+      await saveDbBytes(bytes);
+      return;
+    }
+    await idbSet(IDB_KEY, bytes);
   }
 }

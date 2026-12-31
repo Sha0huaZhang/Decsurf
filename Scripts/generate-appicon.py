@@ -9,6 +9,7 @@ Writes:
     build/icon.icns                macOS app icon for electron-builder
     build/icon.png                 1024 master for other platforms
     public/favicon.png             64px browser favicon
+    ios/Decsurf/Assets.xcassets/AppIcon.appiconset/icon-1024.png  iOS 图标（不透明）
 
 The source artwork is letterboxed inside Apple's app icon grid -- an 824x824
 rounded square centred on a 1024x1024 canvas -- and composited over an opaque
@@ -29,6 +30,10 @@ DEFAULT_SOURCE = os.path.join(REPO_ROOT, "images", "Decsurf-logo.png")
 README_ICON = os.path.join(REPO_ROOT, "images", "Decsurf-icon-1024.png")
 BUILD_DIR = os.path.join(REPO_ROOT, "build")
 FAVICON = os.path.join(REPO_ROOT, "public", "favicon.png")
+IOS_ICON = os.path.join(
+    REPO_ROOT, "ios", "Decsurf", "Assets.xcassets", "AppIcon.appiconset", "icon-1024.png"
+)
+IOS_ICON_INSET = 0.70     # 图案占方底的比例，四周留白符合 iOS 图标网格
 
 MASTER = 1024             # master canvas size
 TILE = 824                # Apple's macOS icon grid: side of the rounded square
@@ -136,6 +141,24 @@ def write_icns(master):
     shutil.rmtree(iconset)
 
 
+def build_ios_icon(source):
+    """iOS 图标不允许透明通道：白底满幅，圆角由系统遮罩裁。"""
+    art = Image.open(source).convert("RGBA")
+    bbox = art.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+    if bbox is None:
+        raise SystemExit(f"{source}: image is fully transparent")
+    art = art.crop(bbox)
+    box = round(MASTER * IOS_ICON_INSET)
+    scale = min(box / art.width, box / art.height)
+    art = art.resize(
+        (max(1, round(art.width * scale)), max(1, round(art.height * scale))),
+        Image.LANCZOS,
+    )
+    canvas = Image.new("RGBA", (MASTER, MASTER), PLATE + (255,))
+    canvas.alpha_composite(art, ((MASTER - art.width) // 2, (MASTER - art.height) // 2))
+    return canvas.convert("RGB")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", nargs="?", default=DEFAULT_SOURCE,
@@ -154,6 +177,9 @@ def main():
 
     premultiplied_resize(master, 64).save(FAVICON)
     print(f"{FAVICON}: 64x64")
+
+    build_ios_icon(args.source).save(IOS_ICON)
+    print(f"{IOS_ICON}: {MASTER}x{MASTER}")
 
 
 if __name__ == "__main__":

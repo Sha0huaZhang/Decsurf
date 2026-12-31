@@ -1235,6 +1235,7 @@ function refreshPreviewList(): void {
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = previewIds.includes(t.id);
+      tr.classList.toggle('checked', cb.checked);
       cb.title = '勾选后与其它台风一起显示在地图上';
       cb.addEventListener('change', () => togglePreviewTyphoon(t.id));
       td0.appendChild(cb);

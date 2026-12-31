@@ -1081,6 +1081,11 @@ body.preview-mode .workspace {
   background: #f0f9ff;
 }
 
+/* 已勾选（参与叠加显示）的行 */
+.pv-table tbody tr.checked {
+  background: #d6ecff;
+}
+
 /* 手机竖屏：地图在上、编辑在下（桌面默认左右分栏，DOM 里面板在前，所以这里倒过来） */
 @media (max-width: 520px) {
   .workspace {

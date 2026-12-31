@@ -195,6 +195,8 @@ def rewrite(html: str) -> str:
 
 def render(readme_path: str) -> str:
     text = open(readme_path, encoding="utf-8").read()
+    # 去掉开头的居中图标块（页面顶部不需要）
+    text = re.sub(r'^<div align="center">.*?</div>\s*', "", text, flags=re.S | re.M)
     # 去掉开头的语言互链行（页面自己有切换）
     text = re.sub(r"^\*\*(English|简体中文)\*\* · \[[^\]]+\]\([^)]+\)\n", "", text, flags=re.M)
     html = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])

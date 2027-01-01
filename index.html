@@ -232,6 +232,36 @@
         </div>
       </div>
     </div>
+    <div id="terms-dialog" class="modal-backdrop terms-backdrop" hidden>
+      <div class="modal modal-terms" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+        <div class="modal-head terms-head">
+          <span id="terms-title">欢迎使用 Decsurf</span>
+          <span class="terms-version" id="terms-version"></span>
+        </div>
+        <div class="modal-body terms-body" id="terms-body"></div>
+        <div class="modal-foot terms-foot" id="terms-foot">
+          <label class="terms-agree">
+            <input type="checkbox" id="terms-check" />
+            <span>我已阅读并同意以上条款</span>
+          </label>
+          <span class="modal-foot-spacer"></span>
+          <button type="button" id="terms-decline" class="danger-ghost">不同意</button>
+          <button type="button" id="terms-accept" class="primary" disabled>同意并继续</button>
+        </div>
+        <div class="modal-foot terms-foot" id="terms-back-foot" hidden>
+          <span class="modal-foot-spacer"></span>
+          <button type="button" id="terms-back" class="primary">返回</button>
+        </div>
+        <div class="terms-refuse" id="terms-refuse" hidden>
+          <p class="terms-lead">你没有同意这些条款，Decsurf 无法继续使用。</p>
+          <p>如果改变主意，可以随时重新查看协议。</p>
+        </div>
+        <div class="modal-foot terms-foot" id="terms-refuse-foot" hidden>
+          <span class="modal-foot-spacer"></span>
+          <button type="button" id="terms-reopen" class="primary">重新查看协议</button>
+        </div>
+      </div>
+    </div>
     <div id="point-menu" class="point-menu" hidden>
       <button type="button" data-action="landing">添加登陆点 <kbd>⌥F</kbd></button>
       <div class="point-menu-sep"></div>

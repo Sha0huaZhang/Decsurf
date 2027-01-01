@@ -1280,3 +1280,110 @@ button.danger-ghost:hover {
   line-height: 1.7;
   white-space: pre-line;
 }
+
+/* ---------- 用户协议（首次进入） ---------- */
+.modal-terms {
+  width: min(620px, 100%);
+}
+
+.terms-head {
+  padding: 12px 18px;
+  font-size: 15px;
+}
+
+.terms-version {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.terms-body {
+  padding: 16px 18px;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #334155;
+}
+
+.terms-body[hidden],
+.terms-foot[hidden],
+.terms-refuse[hidden] {
+  display: none;
+}
+
+.terms-lead {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.terms-body h4 {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.terms-body p {
+  margin: 0;
+}
+
+.terms-body strong {
+  color: #0f172a;
+}
+
+.terms-body a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.terms-license {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.55;
+  color: #475569;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.terms-foot {
+  padding: 10px 18px;
+  gap: 10px;
+}
+
+.terms-agree {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.terms-agree input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.terms-refuse {
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #334155;
+}
+
+.terms-refuse p {
+  margin: 0;
+}
+
+button.primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

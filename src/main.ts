@@ -1,4 +1,7 @@
 import './style.css';
+import termsMarkdown from '../Agreements/Decsurf-1.md?raw';
+import welcomeMarkdown from '../Agreements/welcome.md?raw';
+import licenseMarkdown from '../LICENSE?raw';
 import type { ForecastSet, IntensityId, Landing, TrackPoint, Typhoon, WindRadius } from './types';
 import {
   FORECAST_AGENCIES,
@@ -542,6 +545,7 @@ document.addEventListener('keydown', (e) => {
     if (confirmResolve) closeConfirmDialog(false);
     return;
   }
+  if (!termsDialog.hidden) return;
   if (previewMode) return;
 
   // ⌘Z / ⇧⌘Z：撤销 / 重做
@@ -1558,6 +1562,136 @@ offlineClear.addEventListener('click', async () => {
   }
 });
 
+// ---------- 用户协议 ----------
+const TERMS_KEY = 'decsurf:terms-agreed';
+const TERMS_VERSION = '1';
+
+const termsDialog = $<HTMLDivElement>('#terms-dialog');
+const termsTitle = $<HTMLSpanElement>('#terms-title');
+const termsVersion = $<HTMLSpanElement>('#terms-version');
+const termsBody = $<HTMLDivElement>('#terms-body');
+const termsFoot = $<HTMLDivElement>('#terms-foot');
+const termsBackFoot = $<HTMLDivElement>('#terms-back-foot');
+const termsRefuse = $<HTMLDivElement>('#terms-refuse');
+const termsRefuseFoot = $<HTMLDivElement>('#terms-refuse-foot');
+const termsCheck = $<HTMLInputElement>('#terms-check');
+const termsAccept = $<HTMLButtonElement>('#terms-accept');
+
+type TermsView = 'welcome' | 'terms' | 'license';
+
+// 文案来自 Agreements/*.md，只认标题、段落、**加粗** 和 [文字](terms|license) 两种站内链接
+function termLines(md: string): { html: string; title: string; version: string } {
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (s: string) =>
+    esc(s)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(
+        /\[([^\]]+)\]\((terms|license)\)/g,
+        '<a href="#" data-terms-view="$2">$1</a>',
+      );
+  const html: string[] = [];
+  let title = '';
+  let version = '';
+  for (const raw of md.replace(/\r\n/g, '\n').split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('# ')) {
+      if (!title) title = line.slice(2).trim();
+      continue;
+    }
+    if (line.startsWith('## ')) {
+      html.push(`<h4>${inline(line.slice(3))}</h4>`);
+    } else if (!version && /^v\d/i.test(line)) {
+      version = line;
+    } else {
+      html.push(`<p>${inline(line)}</p>`);
+    }
+  }
+  return { html: html.join('\n'), title, version };
+}
+
+function showTermsView(view: TermsView): void {
+  const page = view === 'terms' ? termLines(termsMarkdown) : termLines(welcomeMarkdown);
+  if (view === 'license') {
+    termsBody.innerHTML = '';
+    const pre = document.createElement('pre');
+    pre.className = 'terms-license';
+    pre.textContent = licenseMarkdown.trim();
+    termsBody.append(pre);
+    termsTitle.textContent = '许可证';
+    termsVersion.textContent = 'Apache-2.0';
+  } else {
+    termsBody.innerHTML = page.html;
+    termsTitle.textContent = page.title;
+    termsVersion.textContent = page.version;
+  }
+  termsBody.hidden = false;
+  termsBody.scrollTop = 0;
+  termsFoot.hidden = view !== 'welcome';
+  termsBackFoot.hidden = view === 'welcome';
+  termsRefuse.hidden = true;
+  termsRefuseFoot.hidden = true;
+}
+
+function agreedToTerms(): boolean {
+  try {
+    return localStorage.getItem(TERMS_KEY) === TERMS_VERSION;
+  } catch {
+    return false;
+  }
+}
+
+function openTermsDialog(): void {
+  termsCheck.checked = false;
+  termsAccept.disabled = true;
+  showTermsView('welcome');
+  termsDialog.hidden = false;
+}
+
+function maybeAskOffline(): void {
+  let asked = false;
+  try {
+    asked = localStorage.getItem(OFFLINE_ASKED_KEY) === '1';
+  } catch {
+    asked = true;
+  }
+  if (!asked) window.setTimeout(() => openOfflineDialog(), 400);
+}
+
+termsBody.addEventListener('click', (e) => {
+  const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-terms-view]');
+  if (!link) return;
+  e.preventDefault();
+  showTermsView(link.dataset.termsView as TermsView);
+});
+
+termsCheck.addEventListener('change', () => {
+  termsAccept.disabled = !termsCheck.checked;
+});
+
+termsAccept.addEventListener('click', () => {
+  try {
+    localStorage.setItem(TERMS_KEY, TERMS_VERSION);
+  } catch {
+    /* ignore */
+  }
+  termsDialog.hidden = true;
+  maybeAskOffline();
+});
+
+$<HTMLButtonElement>('#terms-decline').addEventListener('click', () => {
+  termsBody.hidden = true;
+  termsFoot.hidden = true;
+  termsBackFoot.hidden = true;
+  termsRefuse.hidden = false;
+  termsRefuseFoot.hidden = false;
+});
+
+$<HTMLButtonElement>('#terms-back').addEventListener('click', () => showTermsView('welcome'));
+
+$<HTMLButtonElement>('#terms-reopen').addEventListener('click', openTermsDialog);
+
 // ---------- 启动 ----------
 async function init(): Promise<void> {
   db = new TyphoonDB();
@@ -1586,14 +1720,9 @@ async function init(): Promise<void> {
   const target = list.find((t) => t.id === activeId)?.id ?? list[0]?.id;
   if (target !== undefined) loadTyphoon(target);
 
-  // 首次使用：问一次要不要把地图瓦片下到本机
-  let asked = false;
-  try {
-    asked = localStorage.getItem(OFFLINE_ASKED_KEY) === '1';
-  } catch {
-    asked = true;
-  }
-  if (!asked) window.setTimeout(() => openOfflineDialog(), 400);
+  // 首次进入：先读协议，同意之后才问要不要把地图瓦片下到本机
+  if (agreedToTerms()) maybeAskOffline();
+  else openTermsDialog();
 }
 
 void init();

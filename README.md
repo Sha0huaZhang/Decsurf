@@ -52,6 +52,8 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 **Built directly on the official web page's code, nearly 100% faithful**
 
+![Fidelity Comparison](./share/share9.png)
+
 ![Example Image 1](./share/share1.png)
 
 ![Example Image 2](./share/share2.png)

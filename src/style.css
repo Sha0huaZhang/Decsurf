@@ -450,6 +450,10 @@ button.busy:hover {
 .tf-marker {
   background: transparent;
   border: none;
+  /* 触屏长按弹轨迹点菜单时，别让系统弹出放大镜/选字 */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* 圆点样式取自参考站 style.marker：radius 4、黑色描边 1px、填充=强度色
@@ -469,6 +473,9 @@ button.busy:hover {
   background: transparent;
   border: none;
   cursor: pointer;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .tf-yuntuan {
@@ -854,6 +861,13 @@ button.busy:hover {
   height: 1px;
   margin: 4px 8px;
   background: rgba(15, 23, 42, 0.08);
+}
+
+/* 触屏上长按弹的菜单，别显示 ⌥F / Delete 这种键盘快捷键 */
+@media (hover: none) {
+  .point-menu kbd {
+    display: none;
+  }
 }
 
 /* ---------- 预览模式 ---------- */

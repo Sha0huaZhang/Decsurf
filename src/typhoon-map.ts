@@ -23,6 +23,11 @@ export interface TyphoonMapOptions {
 }
 
 const KM_PER_RADIAN = 6371.0088;
+
+// 触屏长按（当作右键）：按住多久算长按、手指挪多远算拖图、离点多远还算按在点上
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_SLOP = 10;
+const LONG_PRESS_RADIUS = 26;
 export function haversineKm(a: L.LatLng, b: L.LatLng): number {
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
   const dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -264,6 +269,7 @@ function popupHtml(name: string, p: TrackPoint, titleOverride?: string): string 
 
 export class TyphoonMap {
   readonly map: L.Map;
+  private suppressClickUntil = 0;
   private layerGroup: L.LayerGroup;
   private graticuleLayer: L.LayerGroup;
   private warnLayer: L.LayerGroup;
@@ -311,6 +317,63 @@ export class TyphoonMap {
       this.updateForecastVisibility();
     });
     this.map.on('moveend', () => this.drawGraticule());
+
+    this.setupLongPress();
+  }
+
+  // 触屏：长按轨迹点 = 电脑上的右键（触摸屏上 contextmenu 事件不一定触发）
+  private setupLongPress(): void {
+    const container = this.map.getContainer();
+    let timer: number | undefined;
+    let origin: { x: number; y: number } | null = null;
+
+    const cancel = (): void => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+      origin = null;
+    };
+
+    container.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'touch') return;
+      cancel();
+      origin = { x: e.clientX, y: e.clientY };
+      const at = origin;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        origin = null;
+        const index = this.pointAt(at.x, at.y);
+        if (index === undefined) return;
+        // 松手时 Leaflet 还会补一个 click，别让它把弹窗也弹出来
+        this.suppressClickUntil = Date.now() + 800;
+        this.options.onPointSelect?.(index);
+        this.options.onPointContextMenu?.(index, at.x, at.y);
+      }, LONG_PRESS_MS);
+    });
+
+    container.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch' || !origin) return;
+      if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > LONG_PRESS_SLOP) cancel();
+    });
+
+    container.addEventListener('pointerup', cancel);
+    container.addEventListener('pointercancel', cancel);
+  }
+
+  // 长按位置附近（一个指尖的容差）最近的轨迹点
+  private pointAt(x: number, y: number): number | undefined {
+    let best: number | undefined;
+    let bestDist = LONG_PRESS_RADIUS;
+    this.markers.forEach((marker, i) => {
+      const el = marker.getElement();
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+      if (d <= bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    return best;
   }
 
   render(typhoon: Typhoon, selectedIndex: number, editable = true): void {
@@ -355,6 +418,7 @@ export class TyphoonMap {
         .addTo(this.layerGroup);
 
       marker.on('click', () => {
+        if (Date.now() < this.suppressClickUntil) return;
         this.options.onPointSelect?.(i);
         this.openPopup(i);
       });
@@ -781,6 +845,7 @@ export class TyphoonMap {
     })
       .addTo(this.layerGroup)
       .on('click', () => {
+        if (Date.now() < this.suppressClickUntil) return;
         this.options.onPointSelect?.(index);
         this.openPopup(index);
       })

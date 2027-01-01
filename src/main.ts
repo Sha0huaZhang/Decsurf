@@ -613,11 +613,14 @@ pointMenu.addEventListener('click', (e) => {
   else if (action === 'landing') addLandingFromPoint(index);
 });
 
-document.addEventListener('mousedown', (e) => {
+// 点别处收起（pointerdown 同时覆盖鼠标和手指）
+document.addEventListener('pointerdown', (e) => {
   if (!pointMenu.hidden && !pointMenu.contains(e.target as Node)) {
     hidePointMenu();
   }
 });
+
+tmap.map.on('movestart zoomstart', hidePointMenu);
 
 window.addEventListener('resize', hidePointMenu);
 

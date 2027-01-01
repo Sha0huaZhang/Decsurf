@@ -17,6 +17,7 @@ import {
 
 export interface TyphoonMapOptions {
   onMapClick?: (latlng: L.LatLng) => void;
+  onMapLongPress?: (latlng: L.LatLng, x: number, y: number) => void;
   onPointSelect?: (index: number) => void;
   onPointContextMenu?: (index: number, x: number, y: number) => void;
   onPointDragEnd?: (index: number, latlng: L.LatLng) => void;
@@ -341,10 +342,16 @@ export class TyphoonMap {
       timer = window.setTimeout(() => {
         timer = undefined;
         origin = null;
-        const index = this.pointAt(at.x, at.y);
-        if (index === undefined) return;
         // 松手时 Leaflet 还会补一个 click，别让它把弹窗也弹出来
         this.suppressClickUntil = Date.now() + 800;
+        const index = this.pointAt(at.x, at.y);
+        if (index === undefined) {
+          // 空白处长按：触屏上代替「双击加点」
+          const rect = container.getBoundingClientRect();
+          const latlng = this.map.containerPointToLatLng([at.x - rect.left, at.y - rect.top]);
+          this.options.onMapLongPress?.(latlng, at.x, at.y);
+          return;
+        }
         this.options.onPointSelect?.(index);
         this.options.onPointContextMenu?.(index, at.x, at.y);
       }, LONG_PRESS_MS);

@@ -212,6 +212,9 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
   onMapClick: (latlng) => {
     if (!previewMode) addPointAt(latlng.lat, latlng.lng);
   },
+  onMapLongPress: (latlng, x, y) => {
+    if (!previewMode) showMapMenu(latlng, x, y);
+  },
   onPointSelect: (i) => {
     if (!previewMode) selectPoint(i);
   },
@@ -586,14 +589,19 @@ document.addEventListener('keydown', (e) => {
 const pointMenu = $<HTMLDivElement>('#point-menu');
 let menuIndex = -1;
 
-function showPointMenu(index: number, x: number, y: number): void {
-  menuIndex = index;
-  pointMenu.hidden = false;
-  const rect = pointMenu.getBoundingClientRect();
+function placeMenu(menu: HTMLElement, x: number, y: number): void {
+  menu.hidden = false;
+  const rect = menu.getBoundingClientRect();
   const px = Math.max(4, Math.min(x, window.innerWidth - rect.width - 4));
   const py = Math.max(4, Math.min(y, window.innerHeight - rect.height - 4));
-  pointMenu.style.left = `${px}px`;
-  pointMenu.style.top = `${py}px`;
+  menu.style.left = `${px}px`;
+  menu.style.top = `${py}px`;
+}
+
+function showPointMenu(index: number, x: number, y: number): void {
+  hideMapMenu();
+  menuIndex = index;
+  placeMenu(pointMenu, x, y);
 }
 
 function hidePointMenu(): void {
@@ -613,16 +621,46 @@ pointMenu.addEventListener('click', (e) => {
   else if (action === 'landing') addLandingFromPoint(index);
 });
 
-// 点别处收起（pointerdown 同时覆盖鼠标和手指）
-document.addEventListener('pointerdown', (e) => {
-  if (!pointMenu.hidden && !pointMenu.contains(e.target as Node)) {
-    hidePointMenu();
-  }
+// ---------- 地图空白处菜单（触屏长按代替双击加点） ----------
+const mapMenu = $<HTMLDivElement>('#map-menu');
+let mapMenuLatLng: { lat: number; lng: number } | null = null;
+
+function showMapMenu(latlng: { lat: number; lng: number }, x: number, y: number): void {
+  hidePointMenu();
+  mapMenuLatLng = latlng;
+  placeMenu(mapMenu, x, y);
+}
+
+function hideMapMenu(): void {
+  if (mapMenu.hidden) return;
+  mapMenu.hidden = true;
+  mapMenuLatLng = null;
+}
+
+mapMenu.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest('[data-action="add-point"]');
+  if (!btn) return;
+  const at = mapMenuLatLng;
+  hideMapMenu();
+  if (at) addPointAt(at.lat, at.lng);
 });
 
-tmap.map.on('movestart zoomstart', hidePointMenu);
+// 点别处收起（pointerdown 同时覆盖鼠标和手指）
+document.addEventListener('pointerdown', (e) => {
+  const target = e.target as Node;
+  if (!pointMenu.hidden && !pointMenu.contains(target)) hidePointMenu();
+  if (!mapMenu.hidden && !mapMenu.contains(target)) hideMapMenu();
+});
 
-window.addEventListener('resize', hidePointMenu);
+tmap.map.on('movestart zoomstart', () => {
+  hidePointMenu();
+  hideMapMenu();
+});
+
+window.addEventListener('resize', () => {
+  hidePointMenu();
+  hideMapMenu();
+});
 
 function refreshMap(): void {
   tmap.render(typhoon, selectedIndex);

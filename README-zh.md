@@ -50,7 +50,7 @@ xattr -dr com.apple.quarantine "/Applications/Decsurf.app"
 
 ⚠️下列演示图片**均为虚构**，请注意甄别⚠️ 
 
-**直接参照官方网页代码，还原度接近百分百** 
+**极高的还原度** 
 
 ![还原度对照](https://cdn.jsdelivr.net/gh/Sha0huaZhang/Decsurf@main/share/share9.png)
 

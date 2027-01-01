@@ -50,7 +50,7 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 ⚠️ All the demo images below are **fictional**, please look closely ⚠️
 
-**Built directly on the official web page's code, nearly 100% faithful**
+**Extremely high fidelity**
 
 ![Fidelity Comparison](./share/share9.png)
 

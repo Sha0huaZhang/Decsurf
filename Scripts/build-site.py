@@ -563,7 +563,10 @@ def render(readme_path: str) -> str:
     # 去掉开头的语言互链行（页面自己有切换）
     text = re.sub(r"^\*\*(English|简体中文)\*\* · \[[^\]]+\]\([^)]+\)\n", "", text, flags=re.M)
     html = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
-    return sectionize(rewrite(html))
+    html = rewrite(html)
+    # 图片多且大，懒加载，避免一次性把首屏外的截图全拉下来
+    html = re.sub(r"<img (?![^>]*loading=)", '<img loading="lazy" decoding="async" ', html)
+    return sectionize(html)
 
 
 def sectionize(html: str) -> str:

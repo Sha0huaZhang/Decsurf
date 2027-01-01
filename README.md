@@ -100,6 +100,19 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 
 **More features, just go explore!**
 
+## Shortcuts
+
+| Action | macOS | Windows / Linux | Touch (iPhone / iPad) |
+| --- | --- | --- | --- |
+| Undo | `⌘Z` | `Ctrl+Z` | — |
+| Redo | `⇧⌘Z` | `Ctrl+Shift+Z` | — |
+| Add a landfall for the selected point | `⌥F` | `Alt+F` | Long-press the point, then tap "Add Landing" |
+| Delete the selected point | `Delete` / `⌫` | `Delete` / `Backspace` | Long-press the point, then tap "Delete Point" |
+| Open the point menu | Right-click the point | Right-click the point | Long-press the point |
+| Add a track point | Double-click an empty spot on the map | Double-click an empty spot on the map | Long-press an empty spot, then tap "Add Track Point Here" |
+| Close a menu | `Esc` | `Esc` | Tap elsewhere |
+| Resize map / editor | Drag the splitter, double-click to reset | Drag the splitter, double-click to reset | Drag the splitter up and down |
+
 ## Developer
 ### Tech Stack
 Uses **SQL** to manage data, **TypeScript** and **Electron** to render the graphical interface.

@@ -1136,6 +1136,17 @@ body.preview-mode .workspace {
   .workspace.dragging {
     cursor: row-resize;
   }
+  /* 协议弹窗：勾选框独占一行，别把按钮挤成竖排 */
+  .terms-foot {
+    flex-wrap: wrap;
+  }
+  .terms-agree {
+    flex: 1 0 100%;
+  }
+  /* 手机上没有右键和 Delete，长提示会把「轨迹点」挤成竖排 */
+  .panel-hint {
+    display: none;
+  }
 }
 
 /* ---------- 离线地图弹窗 ---------- */
@@ -1242,6 +1253,10 @@ body.preview-mode .workspace {
 
 .modal-foot-spacer {
   flex: 1;
+}
+
+.modal-foot button {
+  white-space: nowrap;
 }
 
 /* 危险操作（删除、清空）用红色 */

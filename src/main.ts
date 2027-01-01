@@ -1077,10 +1077,18 @@ splitterEl.addEventListener('pointerdown', (e) => {
 
   const onMove = (ev: PointerEvent): void => {
     const rect = workspaceEl.getBoundingClientRect();
-    const minPx = 260;
-    const maxPx = Math.max(minPx, rect.width - 220);
-    const panelPx = Math.max(minPx, Math.min(maxPx, rect.right - ev.clientX));
-    panelRatio = panelPx / rect.width;
+    // 竖屏（手机上）是上下排列，面板在下面，按纵向算比例
+    const vertical = getComputedStyle(workspaceEl).flexDirection.startsWith('column');
+    const minPx = 160;
+    if (vertical) {
+      const maxPx = Math.max(minPx, rect.height - minPx);
+      const panelPx = Math.max(minPx, Math.min(maxPx, rect.bottom - ev.clientY));
+      panelRatio = panelPx / rect.height;
+    } else {
+      const maxPx = Math.max(minPx, rect.width - minPx);
+      const panelPx = Math.max(minPx, Math.min(maxPx, rect.right - ev.clientX));
+      panelRatio = panelPx / rect.width;
+    }
     applyPanelRatio();
     tmap.map.invalidateSize();
   };

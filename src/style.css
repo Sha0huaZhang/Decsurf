@@ -1112,15 +1112,29 @@ body.preview-mode .workspace {
     width: 100%;
     max-width: none;
     min-width: 0;
-    flex: 0 0 46%;
+    flex: 0 0 var(--panel-width, 46%);
     border-left: none;
     border-top: 1px solid var(--border);
   }
   .map-pane {
     flex: 1;
   }
+  /* 竖屏时不再隐藏分隔条，改成上下拖动的横条（手机上全靠它调比例） */
   .splitter {
-    display: none;
+    flex: 0 0 14px;
+    cursor: row-resize;
+  }
+  .splitter::before {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 1px;
+    transform: translateY(-50%);
+  }
+  .workspace.dragging {
+    cursor: row-resize;
   }
 }
 

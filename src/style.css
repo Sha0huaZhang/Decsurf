@@ -952,6 +952,10 @@ body.preview-mode .crosshair {
   .point-menu kbd {
     display: none;
   }
+  /* 触屏上「轨迹点」后面那串键盘/鼠标提示也别显示（iPad 够宽，不会挤成竖排，但同样用不上） */
+  .panel-hint {
+    display: none;
+  }
 }
 
 /* ---------- 预览模式 ---------- */

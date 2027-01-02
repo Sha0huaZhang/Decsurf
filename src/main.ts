@@ -612,6 +612,15 @@ document.addEventListener('keydown', (e) => {
 
   // ⌥F：给选中的轨迹点加登陆点，再按一下撤销刚加的那个
   // （macOS 上 Option+F 的 e.key 是 ƒ，所以用 e.code 判断；刚加完焦点在「登陆地点」输入框里，那里也认）
+  // ⌥A：和「＋ 添加点」一样，在地图中心加一个轨迹点（同样用 e.code，避开 macOS 的 å）
+  if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyA' && !typing) {
+    e.preventDefault();
+    hidePointMenu();
+    const c = tmap.map.getCenter();
+    addPointAt(c.lat, c.lng);
+    return;
+  }
+
   const inLandingPos = el instanceof HTMLInputElement && el.dataset.field === 'position';
   if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF') {
     if (typing && !inLandingPos) return;

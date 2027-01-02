@@ -18,6 +18,7 @@ import {
 export interface TyphoonMapOptions {
   onMapClick?: (latlng: L.LatLng) => void;
   onMapLongPress?: (latlng: L.LatLng, x: number, y: number) => void;
+  onMapContextMenu?: (latlng: L.LatLng, x: number, y: number) => void;
   onPointSelect?: (index: number) => void;
   onPointContextMenu?: (index: number, x: number, y: number) => void;
   onPointDragEnd?: (index: number, latlng: L.LatLng) => void;
@@ -316,6 +317,11 @@ export class TyphoonMap {
       if (Date.now() < this.suppressMapClickUntil) return;
       this.options.onMapClick?.(e.latlng);
     });
+    this.map.on('contextmenu', (e: L.LeafletMouseEvent) => {
+      const oe = e.originalEvent as MouseEvent;
+      L.DomEvent.preventDefault(oe);
+      this.options.onMapContextMenu?.(e.latlng, oe.clientX, oe.clientY);
+    });
     this.map.on('click', () => this.closePopup());
     this.map.on('move', () => this.positionPopup());
     this.map.on('zoomend', () => {
@@ -470,7 +476,7 @@ export class TyphoonMap {
         this.openPopup(i);
       });
       marker.on('contextmenu', (e) => {
-        L.DomEvent.preventDefault(e.originalEvent);
+        L.DomEvent.stopPropagation(e.originalEvent);
         this.options.onPointSelect?.(i);
         const oe = e.originalEvent as MouseEvent;
         this.options.onPointContextMenu?.(i, oe.clientX, oe.clientY);
@@ -897,7 +903,7 @@ export class TyphoonMap {
         this.openPopup(index);
       })
       .on('contextmenu', (e) => {
-        L.DomEvent.preventDefault(e.originalEvent);
+        L.DomEvent.stopPropagation(e.originalEvent);
         this.options.onPointSelect?.(index);
         const oe = e.originalEvent as MouseEvent;
         this.options.onPointContextMenu?.(index, oe.clientX, oe.clientY);

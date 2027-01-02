@@ -38,6 +38,7 @@ import { cachedTileStats, clearTiles, downloadTiles, estimateSize, tilesFor, typ
 const LEGACY_KEY = 'decsurf:typhoon:v1';
 const ACTIVE_KEY = 'decsurf:active-id';
 const INTERVAL_KEY = 'decsurf:point-interval';
+const CROSSHAIR_KEY = 'decsurf:crosshair';
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -213,6 +214,9 @@ const tmap = new TyphoonMap($<HTMLDivElement>('#map'), {
     if (!previewMode) addPointAt(latlng.lat, latlng.lng);
   },
   onMapLongPress: (latlng, x, y) => {
+    if (!previewMode) showMapMenu(latlng, x, y);
+  },
+  onMapContextMenu: (latlng, x, y) => {
     if (!previewMode) showMapMenu(latlng, x, y);
   },
   onPointSelect: (i) => {
@@ -485,23 +489,61 @@ function deletePoint(index: number): void {
 }
 
 // 在选中的轨迹点上放一个登陆点（地点文字之后在「登陆」面板里补）
-function addLandingFromPoint(index: number): void {
+function addLandingFromPoint(index: number): Landing | null {
   const p = typhoon.points[index];
-  if (!p) return;
+  if (!p) return null;
   typhoon.land = typhoon.land ?? [];
   const exists = typhoon.land.some(
     (l) =>
       l.land_time === p.time && Math.abs(l.lat - p.lat) < 1e-4 && Math.abs(l.lng - p.lng) < 1e-4,
   );
-  if (exists) return;
-  typhoon.land.push({ land_time: p.time, position: '', lat: p.lat, lng: p.lng });
+  if (exists) return null;
+  const landing: Landing = { land_time: p.time, position: '', lat: p.lat, lng: p.lng };
+  typhoon.land.push(landing);
   refreshAll();
+  focusLastLandingPosition();
+  return landing;
+}
+
+// 登陆点不一定压在轨迹点上：直接按经纬度放一个
+function addLandingAt(lat: number, lng: number): Landing {
+  const last = getLastPoint();
+  typhoon.land = typhoon.land ?? [];
+  const landing: Landing = {
+    land_time: last?.time ?? nowLocalInput(),
+    position: '',
+    lat: round3(lat),
+    lng: round3(lng),
+  };
+  typhoon.land.push(landing);
+  refreshAll();
+  focusLastLandingPosition();
+  return landing;
+}
+
+function focusLastLandingPosition(): void {
   const rows = document.querySelectorAll<HTMLDivElement>('#landing-list .landing-row');
   const posInput = rows[rows.length - 1]?.querySelector<HTMLInputElement>(
     'input[data-field="position"]',
   );
   posInput?.focus();
   posInput?.scrollIntoView({ block: 'nearest' });
+}
+
+// ⌥F：第一下加登陆点，对同一个点再按一下就把刚加的那个撤掉
+let lastLandingAdd: { pointIndex: number; landing: Landing } | null = null;
+
+function toggleLandingFromPoint(index: number): void {
+  const added = lastLandingAdd?.pointIndex === index ? lastLandingAdd.landing : null;
+  const list = typhoon.land ?? [];
+  if (added && list.includes(added)) {
+    list.splice(list.indexOf(added), 1);
+    lastLandingAdd = null;
+    refreshAll();
+    return;
+  }
+  const created = addLandingFromPoint(index);
+  lastLandingAdd = created ? { pointIndex: index, landing: created } : null;
 }
 
 function restoreSnapshot(snap: string): void {
@@ -568,12 +610,20 @@ document.addEventListener('keydown', (e) => {
       el.tagName === 'SELECT' ||
       el.isContentEditable);
 
-  // ⌥F：给选中的轨迹点添加登陆点（macOS 上 Option+F 的 e.key 是 ƒ，所以用 e.code 判断）
+  // ⌥F：给选中的轨迹点加登陆点，再按一下撤销刚加的那个
+  // （macOS 上 Option+F 的 e.key 是 ƒ，所以用 e.code 判断；刚加完焦点在「登陆地点」输入框里，那里也认）
+  const inLandingPos = el instanceof HTMLInputElement && el.dataset.field === 'position';
   if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyF') {
-    if (typing || selectedIndex < 0 || !typhoon.points[selectedIndex]) return;
+    if (typing && !inLandingPos) return;
     e.preventDefault();
     hidePointMenu();
-    addLandingFromPoint(selectedIndex);
+    if (selectedIndex >= 0 && typhoon.points[selectedIndex]) {
+      toggleLandingFromPoint(selectedIndex);
+    } else {
+      // 没选中轨迹点：登陆点放在地图中心，不必压在点上
+      const c = tmap.map.getCenter();
+      addLandingAt(c.lat, c.lng);
+    }
     return;
   }
 
@@ -639,11 +689,13 @@ function hideMapMenu(): void {
 }
 
 mapMenu.addEventListener('click', (e) => {
-  const btn = (e.target as HTMLElement).closest('[data-action="add-point"]');
+  const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
   if (!btn) return;
   const at = mapMenuLatLng;
   hideMapMenu();
-  if (at) addPointAt(at.lat, at.lng);
+  if (!at) return;
+  if (btn.dataset.action === 'add-landing') addLandingAt(at.lat, at.lng);
+  else addPointAt(at.lat, at.lng);
 });
 
 // 点别处收起（pointerdown 同时覆盖鼠标和手指）
@@ -866,6 +918,27 @@ $<HTMLDivElement>('#legend').innerHTML = INTENSITY_LEVELS.map(
 $<HTMLButtonElement>('#btn-add').addEventListener('click', () => {
   const c = tmap.map.getCenter();
   addPointAt(c.lat, c.lng);
+});
+
+// 中心十字线（开关状态记在 localStorage，默认开）
+const crosshairEl = $<HTMLDivElement>('#crosshair');
+const crosshairBtn = $<HTMLButtonElement>('#btn-crosshair');
+
+function setCrosshair(on: boolean): void {
+  crosshairEl.hidden = !on;
+  crosshairBtn.classList.toggle('active', on);
+  crosshairBtn.setAttribute('aria-pressed', String(on));
+}
+
+setCrosshair(localStorage.getItem(CROSSHAIR_KEY) !== '0');
+crosshairBtn.addEventListener('click', () => {
+  const on = crosshairEl.hidden === true;
+  setCrosshair(on);
+  try {
+    localStorage.setItem(CROSSHAIR_KEY, on ? '1' : '0');
+  } catch {
+    /* ignore */
+  }
 });
 
 const intervalSelect = $<HTMLSelectElement>('#point-interval');

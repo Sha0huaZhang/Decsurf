@@ -21,7 +21,8 @@
           <label>英文名 <input id="meta-ename" placeholder="Demo" /></label>
         </div>
         <div class="toolbar">
-          <button id="btn-add" class="primary" title="在最后一点之后新增一个轨迹点">＋ 添加点</button>
+          <button id="btn-add" class="primary" title="在最后一点之后新增一个轨迹点（加在地图中心）">＋ 添加点</button>
+          <button id="btn-crosshair" class="toggle" title="显示 / 隐藏地图中心的十字线（「＋ 添加点」就加在十字中心）" aria-pressed="false">中心线</button>
           <button id="btn-sample">示例</button>
           <button id="btn-clear">清空</button>
           <button id="btn-import">导入</button>
@@ -133,6 +134,7 @@
 
         <section class="map-pane">
           <div id="map"></div>
+          <div id="crosshair" class="crosshair" hidden aria-hidden="true"></div>
           <div class="map-disclaimer">
             纯属虚构，仅供娱乐，切勿用于任何实际气象预报、防灾决策或应急指挥。
           </div>
@@ -274,6 +276,8 @@
     </div>
     <div id="map-menu" class="point-menu" hidden>
       <button type="button" data-action="add-point">在此添加轨迹点</button>
+      <div class="point-menu-sep"></div>
+      <button type="button" data-action="add-landing">在此添加登陆点</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

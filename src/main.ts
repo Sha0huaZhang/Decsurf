@@ -545,6 +545,7 @@ function redo(): void {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     hidePointMenu();
+    setExportMenu(false);
     if (confirmResolve) closeConfirmDialog(false);
     return;
   }
@@ -1021,12 +1022,21 @@ function prepareForExport(t: Typhoon): Typhoon {
   return t;
 }
 
-$<HTMLButtonElement>('#btn-export').addEventListener('click', () => {
+// 导出的两个入口收在「导出」下拉菜单里
+const exportToggle = $<HTMLButtonElement>('#btn-export');
+const exportMenu = $<HTMLDivElement>('#export-menu');
+
+function setExportMenu(open: boolean): void {
+  exportMenu.hidden = !open;
+  exportToggle.setAttribute('aria-expanded', String(open));
+}
+
+function exportCurrent(): void {
   prepareForExport(typhoon);
   downloadJson(typhoon, `${typhoon.tfbh || 'typhoon'}_${typhoon.name || 'track'}.json`);
-});
+}
 
-$<HTMLButtonElement>('#btn-export-all').addEventListener('click', () => {
+function exportAll(): void {
   if (!db) return;
   const all = db
     .listTyphoons()
@@ -1034,6 +1044,23 @@ $<HTMLButtonElement>('#btn-export-all').addEventListener('click', () => {
     .filter((t): t is Typhoon => !!t)
     .map(prepareForExport);
   downloadJson(makeTyphoonPackage(all), `decsurf_typhoons_${all.length}.json`);
+}
+
+exportToggle.addEventListener('click', () => setExportMenu(exportMenu.hidden === true));
+
+exportMenu.addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-export]');
+  if (!btn) return;
+  setExportMenu(false);
+  if (btn.dataset.export === 'all') exportAll();
+  else exportCurrent();
+});
+
+document.addEventListener('pointerdown', (e) => {
+  const target = e.target as Node;
+  if (!exportMenu.hidden && !exportMenu.contains(target) && target !== exportToggle) {
+    setExportMenu(false);
+  }
 });
 
 // 支持的导入格式：单个台风对象、台风数组、台风包 { format, typhoons: [...] }

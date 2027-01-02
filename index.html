@@ -25,8 +25,13 @@
           <button id="btn-sample">示例</button>
           <button id="btn-clear">清空</button>
           <button id="btn-import">导入</button>
-          <button id="btn-export" title="导出当前台风为 JSON 文件，发给别人导入">导出 JSON</button>
-          <button id="btn-export-all" title="把全部台风打包成一个 JSON 文件">导出全部</button>
+          <div class="dropdown">
+            <button id="btn-export" class="dropdown-toggle" title="导出为 JSON 文件" aria-haspopup="menu" aria-expanded="false">导出 ▾</button>
+            <div id="export-menu" class="dropdown-menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-export="current" title="导出当前台风为 JSON 文件，发给别人导入">导出当前台风</button>
+              <button type="button" role="menuitem" data-export="all" title="把全部台风打包成一个 JSON 文件">导出全部台风</button>
+            </div>
+          </div>
           <button id="btn-toggle-preview" title="进入预览模式">预览</button>
           <button id="btn-offline" title="下载 / 清理离线地图瓦片">离线地图</button>
           <input id="file-import" type="file" accept="application/json,.json" multiple hidden />

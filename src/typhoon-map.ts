@@ -29,6 +29,9 @@ const KM_PER_RADIAN = 6371.0088;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_SLOP = 10;
 const LONG_PRESS_RADIUS = 26;
+// 触屏双击（当作双击加点）：两次点击的最大间隔和位移
+const DOUBLE_TAP_MS = 320;
+const DOUBLE_TAP_SLOP = 32;
 export function haversineKm(a: L.LatLng, b: L.LatLng): number {
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
   const dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -271,6 +274,7 @@ function popupHtml(name: string, p: TrackPoint, titleOverride?: string): string 
 export class TyphoonMap {
   readonly map: L.Map;
   private suppressClickUntil = 0;
+  private suppressMapClickUntil = 0;
   private layerGroup: L.LayerGroup;
   private graticuleLayer: L.LayerGroup;
   private warnLayer: L.LayerGroup;
@@ -309,6 +313,7 @@ export class TyphoonMap {
     this.forecastLayer = L.layerGroup().addTo(this.map);
 
     this.map.on('dblclick', (e: L.LeafletMouseEvent) => {
+      if (Date.now() < this.suppressMapClickUntil) return;
       this.options.onMapClick?.(e.latlng);
     });
     this.map.on('click', () => this.closePopup());
@@ -319,37 +324,43 @@ export class TyphoonMap {
     });
     this.map.on('moveend', () => this.drawGraticule());
 
-    this.setupLongPress();
+    this.setupTouchGestures();
   }
 
-  // 触屏：长按轨迹点 = 电脑上的右键（触摸屏上 contextmenu 事件不一定触发）
-  private setupLongPress(): void {
+  // 触屏手势：长按轨迹点 = 电脑上的右键，连点两下地图空白 = 电脑上的双击加点
+  private setupTouchGestures(): void {
     const container = this.map.getContainer();
     let timer: number | undefined;
     let origin: { x: number; y: number } | null = null;
+    let moved = false;
+    let longPressFired = false;
+    let lastTap: { t: number; x: number; y: number } | null = null;
 
-    const cancel = (): void => {
+    const cancelTimer = (): void => {
       if (timer !== undefined) window.clearTimeout(timer);
       timer = undefined;
-      origin = null;
+    };
+
+    const latLngAt = (x: number, y: number): L.LatLng => {
+      const rect = container.getBoundingClientRect();
+      return this.map.containerPointToLatLng([x - rect.left, y - rect.top]);
     };
 
     container.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'touch') return;
-      cancel();
+      cancelTimer();
       origin = { x: e.clientX, y: e.clientY };
+      moved = false;
+      longPressFired = false;
       const at = origin;
       timer = window.setTimeout(() => {
         timer = undefined;
-        origin = null;
+        longPressFired = true;
         // 松手时 Leaflet 还会补一个 click，别让它把弹窗也弹出来
         this.suppressClickUntil = Date.now() + 800;
         const index = this.pointAt(at.x, at.y);
         if (index === undefined) {
-          // 空白处长按：触屏上代替「双击加点」
-          const rect = container.getBoundingClientRect();
-          const latlng = this.map.containerPointToLatLng([at.x - rect.left, at.y - rect.top]);
-          this.options.onMapLongPress?.(latlng, at.x, at.y);
+          this.options.onMapLongPress?.(latLngAt(at.x, at.y), at.x, at.y);
           return;
         }
         this.options.onPointSelect?.(index);
@@ -359,11 +370,40 @@ export class TyphoonMap {
 
     container.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'touch' || !origin) return;
-      if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > LONG_PRESS_SLOP) cancel();
+      if (Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > LONG_PRESS_SLOP) {
+        moved = true;
+        cancelTimer();
+      }
     });
 
-    container.addEventListener('pointerup', cancel);
-    container.addEventListener('pointercancel', cancel);
+    container.addEventListener('pointerup', (e) => {
+      if (e.pointerType !== 'touch') return;
+      cancelTimer();
+      origin = null;
+      if (moved || longPressFired) {
+        lastTap = null;
+        return;
+      }
+      const now = Date.now();
+      const isDoubleTap =
+        lastTap !== null &&
+        now - lastTap.t <= DOUBLE_TAP_MS &&
+        Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) <= DOUBLE_TAP_SLOP;
+      lastTap = isDoubleTap ? null : { t: now, x: e.clientX, y: e.clientY };
+      if (!isDoubleTap) return;
+      // 连点在轨迹点上是选点，不当加点
+      if (this.pointAt(e.clientX, e.clientY) !== undefined) return;
+      // Leaflet 自己可能也补一个 dblclick，别一次连点加出两个点
+      this.suppressMapClickUntil = Date.now() + 600;
+      this.suppressClickUntil = Date.now() + 400;
+      this.options.onMapClick?.(latLngAt(e.clientX, e.clientY));
+    });
+
+    container.addEventListener('pointercancel', () => {
+      cancelTimer();
+      origin = null;
+      lastTap = null;
+    });
   }
 
   // 长按位置附近（一个指尖的容差）最近的轨迹点

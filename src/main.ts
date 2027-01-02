@@ -530,20 +530,21 @@ function focusLastLandingPosition(): void {
   posInput?.scrollIntoView({ block: 'nearest' });
 }
 
-// ⌥F：第一下加登陆点，对同一个点再按一下就把刚加的那个撤掉
-let lastLandingAdd: { pointIndex: number; landing: Landing } | null = null;
-
+// ⌥F：就针对当前选中的这个点开关登陆点——没有就加，已经有了就删掉
 function toggleLandingFromPoint(index: number): void {
-  const added = lastLandingAdd?.pointIndex === index ? lastLandingAdd.landing : null;
+  const p = typhoon.points[index];
+  if (!p) return;
   const list = typhoon.land ?? [];
-  if (added && list.includes(added)) {
-    list.splice(list.indexOf(added), 1);
-    lastLandingAdd = null;
+  const at = list.findIndex(
+    (l) =>
+      l.land_time === p.time && Math.abs(l.lat - p.lat) < 1e-4 && Math.abs(l.lng - p.lng) < 1e-4,
+  );
+  if (at >= 0) {
+    list.splice(at, 1);
     refreshAll();
     return;
   }
-  const created = addLandingFromPoint(index);
-  lastLandingAdd = created ? { pointIndex: index, landing: created } : null;
+  addLandingFromPoint(index);
 }
 
 function restoreSnapshot(snap: string): void {

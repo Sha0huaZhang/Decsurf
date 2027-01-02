@@ -113,7 +113,7 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 | Close a menu | `Esc` | `Esc` | Tap elsewhere |
 | Resize map / editor | Drag the splitter, double-click to reset | Drag the splitter, double-click to reset | Drag the splitter up and down |
 
-A landfall does not have to sit on a track point: right-click (or long-press on touch) an empty spot and choose "Add Landing Here"; with no point selected, `⌥F` drops one at the centre of the screen. Pressing `⌥F` again on the same point removes the landfall it just added.
+A landfall does not have to sit on a track point: right-click (or long-press on touch) an empty spot and choose "Add Landing Here"; with no point selected, `⌥F` drops one at the centre of the screen. `⌥F` is a toggle: it adds a landfall on the selected point, and pressing it again on the same point removes it.
 
 ## Developer
 ### Tech Stack

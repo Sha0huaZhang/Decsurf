@@ -110,7 +110,6 @@ You can also right-click and choose "Open Anyway" (older macOS), or in "Settings
 | Delete the selected point | `Delete` / `⌫` | `Delete` / `Backspace` | Long-press the point, then tap "Delete Point" |
 | Open the point menu | Right-click the point | Right-click the point | Long-press the point |
 | Add a track point | Double-click an empty spot on the map | Double-click an empty spot on the map | Double-tap an empty spot, or long-press it and tap "Add Track Point Here" |
-| Add a track point at the map centre | `⌥A` | `Alt+A` | — |
 | Close a menu | `Esc` | `Esc` | Tap elsewhere |
 | Resize map / editor | Drag the splitter, double-click to reset | Drag the splitter, double-click to reset | Drag the splitter up and down |
 
